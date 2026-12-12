@@ -6,8 +6,11 @@
 <p>A Donchian breakout: buy when the daily close clears the highest high of the previous twenty days. Stop</p>
 <p>10% below the entry, exit when the close breaks the ten-day low, and if neither happens, leave after</p>
 <p>sixty days. One position per coin at a time, fifteen liquid perps, fees at 9 basis points a side.</p>
-<p>Measured across the whole history it was fitted on, it earned <strong>+0.571R per trade over 450 trades</strong>,</p>
-<p>with a 28% win rate. R is the risk unit, so 0.57R means each trade returned a bit over half of what it</p>
+<p>Measured across the whole history it was fitted on, it earned <strong>+0.860R per trade over 465 trades</strong></p>
+<p>on the current data, with a 28% win rate. When this was first published the same script printed</p>
+<p>+0.571R over 450 trades; the code never changed, the cached daily bars were refetched since, and the</p>
+<p>smaller number could no longer be regenerated. Both are in the record because a number that cannot be</p>
+<p>reproduced should not quietly disappear. R is the risk unit, so 0.57R means each trade returned a bit over half of what it</p>
 <p>risked, on average. That is the first number this desk produced that looked like an actual edge rather</p>
 <p>than a pattern I had talked myself into.</p>
 <h2>The problem with measuring a rule where you found it</h2>

@@ -134,7 +134,14 @@ def freshness():
                 continue
             path = max(files, key=os.path.getmtime)
         if not os.path.exists(path):
-            out.append((name, None, f"missing {os.path.basename(path)}"))
+            note = f"missing {os.path.basename(path)}"
+            if name == "drill" and os.path.exists("/srv/library/_runs/restore_drill.sh"):
+                age = datetime.now().timestamp() - os.path.getmtime("/srv/library/_runs/restore_drill.sh")
+                if age < FRESH["drill"][1]:
+                    note = "not run yet, installed under 8 days ago"     # not a problem, just young
+                    out.append((name, 0, note))
+                    continue
+            out.append((name, None, note))
             continue
         age = datetime.now().timestamp() - os.path.getmtime(path)
         out.append((name, age, f"{age / 3600:.1f}h old" + ("" if age <= limit else f", limit {limit / 3600:.0f}h")))

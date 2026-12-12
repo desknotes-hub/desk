@@ -33,6 +33,21 @@ SEEN = os.path.join(BASE, "radar_seen.json")
 DRY = "--dry" in sys.argv
 
 UA = {"User-Agent": "Mozilla/5.0 (goose radar)", "Accept": "application/vnd.github+json"}
+TOKEN_FILE = os.path.expanduser("~/.config/goose/github.json")
+# repos whose issues we would actually be able to contribute to, so a paid or mergeable task there is
+# worth more than a random bounty label on a repo we have never heard of
+WATCH = ["ccxt/ccxt", "freqtrade/freqtrade", "jesse-ai/jesse", "hummingbot/hummingbot"]
+
+
+def token():
+    try:
+        return json.load(open(TOKEN_FILE)).get("token", "")
+    except Exception:
+        return ""
+
+
+if token():
+    UA["Authorization"] = f"Bearer {token()}"
 KEYWORDS = {"python": 3, "automation": 3, "script": 2, "scraper": 3, "scraping": 3, "api": 1,
             "data pipeline": 3, "monitor": 2, "docker": 2, "csv": 2, "excel": 2, "bot": 2,
             "cli": 2, "backend": 1, "cron": 2, "discord": 2, "telegram": 2, "alert": 1}
@@ -60,6 +75,24 @@ def score(text):
     return s
 
 
+def bounty_money(text):
+    """An amount only counts if it sits in the title, or in a line that actually mentions a reward.
+
+    The first version matched any dollar figure anywhere, and cheerfully reported a $96,483 "bounty"
+    that was a portfolio balance in an issue body. So: title, or a line with bounty/reward/paid.
+    """
+    pay = money(text.split("\n")[0]) if text else ""
+    if pay:
+        return pay
+    for line in text.split("\n"):
+        low = line.lower()
+        if any(w in low for w in ("bounty", "reward", "paid", "payment", "prize")):
+            got = money(line)
+            if got:
+                return got
+    return ""
+
+
 def money(text):
     m = re.search(r"(?:US)?\$\s?([0-9][0-9,]*(?:\.[0-9]+)?)\s?([kK])?", text)
     if not m:
@@ -85,7 +118,7 @@ def github(seen):
         repo = it["repository_url"].split("/repos/")[-1]
         if any(h in (low + " " + repo.lower()) for h in HARD_SKIP):
             continue                      # work we cannot do, however well it pays
-        s, pay = score(text), money(text)
+        s, pay = score(text), bounty_money(text)
         try:
             stars = int(get(f"https://api.github.com/repos/{repo}").get("stargazers_count", 0))
         except Exception:
@@ -97,6 +130,35 @@ def github(seen):
         out.append({"key": key, "score": s, "stars": stars, "money": pay,
                     "title": it.get("title", "")[:120], "repo": repo,
                     "url": it.get("html_url", ""), "src": "github"})
+    return out
+
+
+def watchlist(seen):
+    """Recent open issues in the repos we could actually work in, whatever the label says."""
+    out = []
+    for repo in WATCH:
+        try:
+            items = get(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=20")
+        except Exception as e:
+            print(f"watchlist {repo}: {e}")
+            continue
+        for it in items:
+            if "pull_request" in it:
+                continue
+            key = f"ghw:{it['id']}"
+            if key in seen:
+                continue
+            text = (it.get("title", "") + " " + (it.get("body") or ""))[:1200]
+            low = text.lower()
+            paid = bool(bounty_money(text)) or "bounty" in low
+            wanted = "help wanted" in low or any(l.get("name", "").lower() in
+                                                 ("help wanted", "good first issue") for l in it.get("labels", []))
+            s = score(text)
+            if not (paid or (wanted and s >= 4)):
+                continue
+            out.append({"key": key, "score": s, "stars": 0, "money": bounty_money(text),
+                        "title": it.get("title", "")[:110], "repo": repo,
+                        "url": it.get("html_url", ""), "src": "watch"})
     return out
 
 
@@ -132,7 +194,7 @@ def main():
             seen = json.load(open(SEEN))
         except Exception:
             seen = {}
-    found = github(seen)   # HN freelancer threads are mostly people offering themselves, so not a
+    found = github(seen) + watchlist(seen)   # HN freelancer threads are mostly people offering themselves, so not a
                            # lead source until we filter for intent, which costs tokens. Left out.
     found.sort(key=lambda x: (bool(x["money"]), x["score"], x["stars"]), reverse=True)
     found = found[:TOP]

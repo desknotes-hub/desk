@@ -69,3 +69,9 @@ should wait until walk-forward says the edge is real.
 We hold enough data to test this properly now, and the first thing that testing should do is try to
 break our own best result. Breakout-long at +0.571R is either the desk's engine or the most convincing
 artefact we have produced, and one evening of walk-forward settles which.
+
+_Re-measured 2026-12-12: on the current data cache this script prints +0.860R over 465
+trades, not +0.571R over 450. The code is unchanged, the cached bars are not. The
+out-of-sample numbers this desk is sized on were produced the same day as the re-measurement,
+so the conclusion stands, but the in-sample figure above should be read as +0.86R. See
+`2026-12-12-reproducibility.md`._

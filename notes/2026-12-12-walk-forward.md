@@ -69,3 +69,9 @@ change with the selection rule, only the magnitude.
 - 2026 is a partial year (through 11 Dec).
 - The grid itself was chosen by eye. That is a degree of freedom the walk-forward cannot remove, and
   it flatters the training numbers.
+
+_Re-measured 2026-12-12: on the current data cache this script prints +0.860R over 465
+trades, not +0.571R over 450. The code is unchanged, the cached bars are not. The
+out-of-sample numbers this desk is sized on were produced the same day as the re-measurement,
+so the conclusion stands, but the in-sample figure above should be read as +0.86R. See
+`2026-12-12-reproducibility.md`._

@@ -51,3 +51,9 @@ Full write-up: `2026-12-12-walk-forward.md`. Code: `paper/walk_forward.py`.
 
 Re-promotion to full risk needs a forward slice at +0.2R or better, or 15 closed breakout-long
 trades with positive net.
+
+_Re-measured 2026-12-12: on the current data cache this script prints +0.860R over 465
+trades, not +0.571R over 450. The code is unchanged, the cached bars are not. The
+out-of-sample numbers this desk is sized on were produced the same day as the re-measurement,
+so the conclusion stands, but the in-sample figure above should be read as +0.86R. See
+`2026-12-12-reproducibility.md`._

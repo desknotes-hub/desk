@@ -19,6 +19,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.request
 from datetime import date, datetime, timezone
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -99,6 +100,23 @@ def risk_for(strategy, default):
         return default
 
 
+def fill_price(sym, fallback):
+    """The price we would actually be filled at now, not yesterday's close.
+
+    The tested rule fills at the next open. The scan runs at 01:10, ten minutes after the daily close,
+    so the honest fill is the current price rather than the stale close the signal was computed from.
+    Measured difference: filling at the close instead of the open costs about 0.035R per trade.
+    """
+    try:
+        u = f"https://fapi.binance.com/fapi/v1/ticker/price?symbol={sym}"
+        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return float(json.load(r)["price"])
+    except Exception as e:
+        print(f"{sym}: live price unavailable ({e}), falling back to the close")
+        return fallback
+
+
 def size_for(stop_pct, risk_pct, fx):
     """Quantity whose 10% stop costs risk_pct of live equity, then let the gate check the rest."""
     risk = equity() * risk_pct / 100.0
@@ -125,20 +143,22 @@ def main():
         if len(k) < 205:
             continue
         c = closes(k)
-        px = c[-1]
+        sig_px = c[-1]
+        px = fill_price(sym, sig_px)
         hi20 = max(float(x[2]) for x in k[-21:-1])
         lo20 = min(float(x[3]) for x in k[-21:-1])
         own_below = below200(k)
 
-        sig_long = px > hi20
-        sig_short = (own_below is False) and mkt_below and (px < lo20)
+        sig_long = sig_px > hi20
+        sig_short = (own_below is False) and mkt_below and (sig_px < lo20)
 
         risk_long = risk_for("breakout-long", RISK_LONG)
         if sig_long and (inst, "breakout-long") not in held and risk_long > 0:
             qty = size_for(STOP_PCT, risk_long, fx) / px
             fires(inst, "long", qty, px, px * (1 - STOP_PCT / 100), "breakout-long", risk_long,
-                  f"breakout long: close {px:,.4g} cleared the 20-day high {hi20:,.4g}. In-sample "
-                  f"+0.57R pooled over 450 trades, but out of sample only +0.15R (263 trades), and "
+                  f"breakout long: close {sig_px:,.4g} cleared the 20-day high {hi20:,.4g}, filled at "
+                  f"{px:,.4g}. In-sample "
+                  f"+0.86R pooled over 465 trades on current data, but out of sample only +0.15R (263), and "
                   f"the 2024 fit held up (+0.65R) while 2025 did not (-0.30R). {risk_long:g}% risk "
                   f"until a forward slice clears +0.2R, 10% stop, 60-day cap", sym)
             fired += 1
@@ -147,7 +167,8 @@ def main():
             qty = size_for(STOP_PCT, risk_short, fx) / px      # half size: thin evidence
             fires(inst, "short", qty, px, px * (1 + STOP_PCT / 100), "rel-weak-short", risk_short,
                   f"relative-weakness short: {inst} is above its own 200dma while BTC is below its, "
-                  f"and the close {px:,.4g} broke the 20-day low {lo20:,.4g}. +0.86R on 18 trades, "
+                  f"and the close {sig_px:,.4g} broke the 20-day low {lo20:,.4g}, filled at {px:,.4g}. "
+                  f"+0.86R on 18 trades, "
                   "so half size, thin evidence", sym)
             fired += 1
     if not fired:

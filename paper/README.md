@@ -250,7 +250,7 @@ capture into whipsaw exits in this regime. The 6.5% stop plus a time stop beat e
 
 `breakout_test.py` tests the two families that are not reversals: Donchian breakout (20-day entry,
 10-day exit, 10% stop, 60-day cap) and funding carry, across 15 coins. Result: breakout **long** is
-the first rule with a real edge, pooled +0.571R over 450 trades at a 28% win rate; breakout **short**
+the first rule with a real edge, pooled +0.860R over 465 trades at a 28% win rate when re-measured on 2026-12-12 (originally published as +0.571R over 450); breakout **short**
 is -0.103R; funding pays roughly +11% a year annualised in most coins. Written up in
 `../notes/2026-12-08-breakout-and-carry.md`.
 
@@ -269,8 +269,13 @@ at the last close, 9 bps, leverage 2:
 - **rel-weak-short**, half size (5% risk), thin evidence: coin above its own 200-day average while BTC
   is below its own, and the close breaks the prior 20-day low. +0.857R on 18 trades only.
 
+Both fill at the live price at scan time rather than the stale daily close, with the stop measured
+from that fill, because that is the closest thing to the next open the backtest uses.
+
 Both are paper only, both skip an instrument already holding that strategy, and both stop themselves
-after 60 days because a signal that stops working should leave. Whitelist now carries SOL-PERP,
+after 60 days because a signal that stops working should leave. `monitor.py` enforces all three exits
+the tested rule has: the 10% stop, the 60-day cap, and the close breaking back through the opposite
+10-day extreme, which was missing until 2026-12-12 (see `../notes/2026-12-12-monitor-exit.md`). Whitelist now carries SOL-PERP,
 NEAR-PERP and XRP-PERP at 9 bps with leverage capped at 5, minimum sizes taken from Hyperliquid's own
 `meta` endpoint.
 
@@ -349,6 +354,16 @@ ETH above 0.20%, once a day, and re-arms when funding falls back under half the 
 positive funding means longs are crowded and paying, which is where long squeezes start; deep
 negative funding means the short side is crowded and paying, which is where short squeezes start.
 Deploying a funding rule is silent, like every other rule.
+
+## Rule audit, the code against the claims
+
+`rule_audit.py` (cron 23:22) exists because of three bugs on 2026-12-12 that were all the same thing:
+code drifting from the claim without anything complaining. It checks mechanically that both trend
+strategies have all three exits in `monitor.py`, that sizing comes from `risk_state.json` rather than a
+constant, that no open trade carries a retired trail, that stop direction is right, that risk and margin
+stay inside the config caps, that open instruments are whitelisted and executable, that time stops do not
+exceed the tested cap, and that every strategy in the ledger is one we run. Exit code 1 on any problem,
+and it was self-tested by injecting the exact faults from today before being trusted.
 
 ## Audit and sleeve attribution
 

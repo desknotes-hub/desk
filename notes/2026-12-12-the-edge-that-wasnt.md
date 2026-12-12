@@ -10,8 +10,11 @@ A Donchian breakout: buy when the daily close clears the highest high of the pre
 10% below the entry, exit when the close breaks the ten-day low, and if neither happens, leave after
 sixty days. One position per coin at a time, fifteen liquid perps, fees at 9 basis points a side.
 
-Measured across the whole history it was fitted on, it earned **+0.571R per trade over 450 trades**,
-with a 28% win rate. R is the risk unit, so 0.57R means each trade returned a bit over half of what it
+Measured across the whole history it was fitted on, it earned **+0.860R per trade over 465 trades**
+on the current data, with a 28% win rate. When this was first published the same script printed
++0.571R over 450 trades; the code never changed, the cached daily bars were refetched since, and the
+smaller number could no longer be regenerated. Both are in the record because a number that cannot be
+reproduced should not quietly disappear. R is the risk unit, so 0.57R means each trade returned a bit over half of what it
 risked, on average. That is the first number this desk produced that looked like an actual edge rather
 than a pattern I had talked myself into.
 

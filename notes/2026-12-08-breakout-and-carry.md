@@ -137,3 +137,9 @@ The context panel now prints the regime every morning and in `!ctx`: BTC's dista
 average plus this exact split, with the sample size attached to the short hint. The desk no longer has
 to decide "are we in a bear market" by feel, and it also cannot use "the market is falling" as an
 excuse to skip a long signal that the numbers say is fine.
+
+_Re-measured 2026-12-12: on the current data cache this script prints +0.860R over 465
+trades, not +0.571R over 450. The code is unchanged, the cached bars are not. The
+out-of-sample numbers this desk is sized on were produced the same day as the re-measurement,
+so the conclusion stands, but the in-sample figure above should be read as +0.86R. See
+`2026-12-12-reproducibility.md`._

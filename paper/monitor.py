@@ -81,6 +81,34 @@ def quote(sym):
                 low=(float(lows[-1]) if lows else None))
 
 
+_DAILY = {}
+
+
+def daily_range(sym, n=12):
+    """Daily lows and highs for the last n completed days, so the rule's own exit can be checked.
+
+    The paper desk exits a trend trade at its stop, its time stop, or when the close breaks back
+    through the opposite Donchian level. That third exit was in the tested rule and was missing here,
+    which meant the live book was holding trades longer than the rule that justified them.
+    """
+    if sym in _DAILY:
+        return _DAILY[sym]
+    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=3mo&interval=1d"
+    req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        d = json.load(r)["chart"]["result"][0]
+    q = d["indicators"]["quote"][0]
+    t = d["timestamp"]
+    lows, highs, closes = [], [], []
+    for i, ts in enumerate(t[:-1]):          # drop today, which is still forming
+        if q["low"][i] and q["high"][i]:
+            lows.append(float(q["low"][i]))
+            highs.append(float(q["high"][i]))
+            closes.append(float(q["close"][i] or q["low"][i]))
+    _DAILY[sym] = (lows[-n:], highs[-n:], closes[-n:])
+    return _DAILY[sym]
+
+
 def log(msg):
     os.makedirs(os.path.dirname(EV), exist_ok=True)
     line = f"{datetime.now().strftime('%Y-%m-%d %H:%M')} | {msg}"
@@ -210,6 +238,22 @@ def main():
                 changed = True
                 changed = rearm(r, rs, c) or changed
                 continue
+            # the rule's own exit: close back through the opposite 10-day extreme
+            if r["strategy"] in ("breakout-long", "rel-weak-short") and q["close"] is not None:
+                try:
+                    lows, highs, _ = daily_range(sym)
+                    if side == 1 and lows and q["close"] < min(lows):
+                        close_trade(r, px, "10-day low exit", c)
+                        changed = True
+                        changed = rearm(r, rs, c) or changed
+                        continue
+                    if side == -1 and highs and q["close"] > max(highs):
+                        close_trade(r, px, "10-day high exit", c)
+                        changed = True
+                        changed = rearm(r, rs, c) or changed
+                        continue
+                except Exception as e:
+                    log(f"{r['instrument']}: 10-day exit check failed ({e})")
             tsd = r.get("time_stop_days") or DEFAULT_TIME_STOP.get(r["strategy"])
             if tsd:
                 held = (date.today() - datetime.strptime(r["opened"], "%Y-%m-%d").date()).days
