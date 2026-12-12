@@ -1,0 +1,10 @@
+instrument,venue,asset_class,currency,min_qty,min_notional_usd,leverage_cap,min_fee_dkk,legal_status,verified_on,fee_bps,notes
+BTC-PERP,Hyperliquid API (direct),crypto_perp,USD,0.00001,10,40,0,unlicensed-venue-unverified,2026-12-05,9,"taker 0.045% maker 0.015% at base tier, verified from docs 2026-12-05; 9 bps round trip assumes maker-free taker both sides on the API, not the fomo app which adds 0.05% per side"
+ETH-PERP,Hyperliquid API (direct),crypto_perp,USD,0.0001,10,25,0,unlicensed-venue-unverified,2026-12-05,9,same fee schedule as BTC-PERP; fomo surcharge not verified
+NVDA,US equity via Saxo or IBKR,equity,USD,1,0,5,15,candidate,,10,"equity CFD cap 5:1 under Danish/EU measures; direct share purchase is 1:1; 15 DKK minimum per side dominates any ticket below ~3,000 DKK"
+SPY,US ETF via Saxo or IBKR,etf,USD,1,0,5,15,candidate,,10,same minimum-commission problem as NVDA at our size
+C25,OMX Copenhagen 25 via Saxo,index,DKK,1,,20,15,candidate,,10,"closed 2026-12-08 at a net loss after 30 DKK round trip on a 1,975 DKK ticket: not executable at this size"
+BTCEUR,EUR crypto ETP on Xetra,etn,EUR,1,0,1.0,15,candidate,,10,"no leverage, 15 DKK minimum, same small-ticket problem"
+SOL-PERP,Hyperliquid API (direct),crypto_perp,USD,0.01,10,5,0,unlicensed-venue-unverified,2026-12-08,9,"szDecimals 2, maxLeverage 20 on HL meta checked 2026-12-08; our cap 5; breakout long tested +2.08R"
+NEAR-PERP,Hyperliquid API (direct),crypto_perp,USD,0.1,10,5,0,unlicensed-venue-unverified,2026-12-08,9,"szDecimals 1, maxLeverage 10 on HL meta checked 2026-12-08; our cap 5; breakout long tested +0.75R"
+XRP-PERP,Hyperliquid API (direct),crypto_perp,USD,1,10,5,0,unlicensed-venue-unverified,2026-12-08,9,"szDecimals 0, maxLeverage 20 on HL meta checked 2026-12-08; our cap 5; breakout long tested +0.72R"

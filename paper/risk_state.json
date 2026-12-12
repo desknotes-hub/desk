@@ -1,0 +1,14 @@
+{
+ "breakout-long": {
+  "risk_pct": 5.0,
+  "state": "probation",
+  "since": "2026-12-12",
+  "why": "0 closed of 15 needed, net +0 DKK"
+ },
+ "rel-weak-short": {
+  "risk_pct": 5.0,
+  "state": "probation",
+  "since": "2026-12-12",
+  "why": "0 losses of 2, net +0 DKK"
+ }
+}

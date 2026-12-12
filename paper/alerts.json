@@ -1,0 +1,116 @@
+{
+ "moves": [
+  {
+   "label": "BTC",
+   "symbol": "BTC-USD",
+   "pct": 7
+  },
+  {
+   "label": "ETH",
+   "symbol": "ETH-USD",
+   "pct": 8
+  },
+  {
+   "label": "S&P 500",
+   "symbol": "^GSPC",
+   "pct": 1.5
+  },
+  {
+   "label": "Nasdaq 100",
+   "symbol": "^NDX",
+   "pct": 2
+  },
+  {
+   "label": "C25",
+   "symbol": "^OMXC25",
+   "pct": 2
+  },
+  {
+   "label": "VIX",
+   "symbol": "^VIX",
+   "pct": 15
+  },
+  {
+   "label": "SOL",
+   "symbol": "SOL-USD",
+   "pct": 10
+  },
+  {
+   "label": "NEAR",
+   "symbol": "NEAR-USD",
+   "pct": 12
+  }
+ ],
+ "levels": [
+  {
+   "label": "VIX",
+   "symbol": "^VIX",
+   "level": 30,
+   "direction": "above",
+   "rearm_pct": 10
+  },
+  {
+   "label": "BTC",
+   "symbol": "BTC-USD",
+   "level": 40000,
+   "direction": "below",
+   "rearm_pct": 1.5
+  },
+  {
+   "label": "BTC",
+   "symbol": "BTC-USD",
+   "level": 46000,
+   "direction": "above",
+   "rearm_pct": 1.5
+  },
+  {
+   "label": "C25",
+   "symbol": "^OMXC25",
+   "level": 1990,
+   "direction": "below",
+   "rearm_pct": 1
+  }
+ ],
+ "extremes": [
+  {
+   "label": "BTC",
+   "symbol": "BTC-USD",
+   "lookback": 20,
+   "direction": "new_low"
+  },
+  {
+   "label": "S&P 500",
+   "symbol": "^GSPC",
+   "lookback": 20,
+   "direction": "new_low"
+  },
+  {
+   "label": "C25",
+   "symbol": "^OMXC25",
+   "lookback": 20,
+   "direction": "new_high"
+  },
+  {
+   "label": "SOL",
+   "symbol": "SOL-USD",
+   "lookback": 20,
+   "direction": "new_high"
+  },
+  {
+   "label": "BTC",
+   "symbol": "BTC-USD",
+   "lookback": 20,
+   "direction": "new_high"
+  }
+ ],
+ "funding": [
+  {
+   "coin": "BTC",
+   "threshold_24h_pct": 0.15
+  },
+  {
+   "coin": "ETH",
+   "threshold_24h_pct": 0.2
+  }
+ ]
+}

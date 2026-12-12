@@ -1,0 +1,26 @@
+{
+ "_comment": "SPRINT MODE per Jonas 2026-11-28: 10% risk/trade, 5x cap, kill at 50% drawdown. Percentage-based so it scales with deposits.",
+ "started": "2026-11-28",
+ "equity_dkk": 500,
+ "fx_usd_dkk": 6.8341,
+ "fx_source": "Yahoo DKK=X close 2026-11-28",
+ "max_margin_pct_of_equity": 60,
+ "max_open_positions": 2,
+ "max_risk_per_trade_pct": 10,
+ "min_stop_distance_pct": 2.0,
+ "note": "Equity is a placeholder until Jonas states the real monthly funding. Change it, then re-run report.",
+ "min_commission_dkk": 15,
+ "max_fee_drag_pct": 1.0,
+ "mode": "sprint",
+ "kill_switch_drawdown_pct": 50,
+ "max_round_trips_per_month": 12,
+ "max_positions_per_strategy": 2,
+ "compounding": true,
+ "mandate": "Jonas 2026-12-05: full discretion over the portfolio. Objective is compounding over quarters, not monthly income. Dips are acceptable. Fund future projects from realised gains.",
+ "sweep": {
+  "enabled": true,
+  "pct_of_realised": 25,
+  "cadence": "month end",
+  "note": "25% of realised gains moves out of the trading account into the reserve that funds agent budget and projects. Losses are not clawed back from the reserve."
+ }
+}
