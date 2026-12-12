@@ -8,7 +8,7 @@ are decided by a weekly self-review against those pre-agreed triggers rather tha
 
 - `paper/` the desk: ledger, gate, sizing, rules, alerts, self review
 - `notes/` research write-ups, including the tests that failed
-- `site/` static pages built from those notes
+- `docs/` static pages built from those notes, served by GitHub Pages
 - `ops/` the site generator
 
 Numbers come from a paper book. Nothing here is investment advice, and the code is published as a
