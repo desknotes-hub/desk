@@ -169,12 +169,13 @@ def rss(posts_meta):
 def main():
     posts = CURATED
     if os.path.exists(POSTS):
-        posts = [(p["src"], p["title"], p["blurb"]) for p in json.load(open(POSTS))]
+        posts = [(p["src"], p["title"], p["blurb"], p.get("kind", "note"))
+                 for p in json.load(open(POSTS))]
     os.makedirs(os.path.join(OUT, "notes"), exist_ok=True)
     open(os.path.join(OUT, "style.css"), "w").write(CSS)
 
     cards, meta = [], []
-    for src, title, blurb in posts:
+    for src, title, blurb, kind in posts:
         path = os.path.join("/srv/library", src)
         if not os.path.exists(path):
             print(f"missing {src}")
@@ -190,8 +191,8 @@ def main():
             f"<header class=\"post\"><h1>{html.escape(title)}</h1>"
             f"<p class=\"meta\">{day} · {html.escape(blurb)}</p></header>{body_html}",
             blurb))
-        cards.append(f"<li><a href=\"notes/{slug}.html\">{html.escape(title)}</a>"
-                     f"<p>{html.escape(blurb)}</p><p class=\"meta\">{day}</p></li>")
+        cards.append((kind, f"<li><a href=\"notes/{slug}.html\">{html.escape(title)}</a>"
+                     f"<p>{html.escape(blurb)}</p><p class=\"meta\">{day}</p></li>"))
         meta.append((slug, title, blurb, day))
 
     newest = meta[0][3] if meta else str(date.today())
@@ -201,7 +202,8 @@ def main():
         "<p class=\"lede\">Research from a paper trading desk, including the tests that failed. "
         "Every rule was written down before its result existed, and the ones that came back badly "
         "are published anyway.</p></header>"
-        f"<ol class=\"index\">{''.join(cards)}</ol>",
+        f"<h2>Writing</h2><ol class=\"index\">{''.join(c for k, c in cards if k == 'essay')}</ol>"
+        f"<h2>Lab notes</h2><ol class=\"index\">{''.join(c for k, c in cards if k != 'essay')}</ol>",
         "Research from a paper trading desk, including the tests that failed."))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
         "Work with us", md(HIRE), "Automation work: scheduled data jobs, monitoring, tested backups."))
