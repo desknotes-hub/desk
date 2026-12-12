@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Volatility stops do not beat a flat one, stop fills cost almost nothing, and the real job is surviving the losers."><title>What a stop is actually for</title><link rel="stylesheet" href="style.css"><link rel="alternate" type="application/rss+xml" href="https://desknotes-hub.github.io/desk/feed.xml"></head><body><nav><a class="brand" href="index.html">desk notes</a><span class="spacer"></span><a href="index.html">writing</a><a href="work.html">work with us</a></nav><header class="post"><h1>What a stop is actually for</h1><p class="meta">2026-12-12 · Volatility stops do not beat a flat one, stop fills cost almost nothing, and the real job is surviving the losers.</p></header>
+<p>Two questions got answered today, and they turned out to be the same question from opposite ends. Does</p>
+<p>a stop work better if it scales with volatility? And what does it cost to get filled at one? The</p>
+<p>answers: no, and almost nothing. Which leaves the stop doing the one job it was ever good at, and it is</p>
+<p>not the job most people think.</p>
+<h2>The stop as a number</h2>
+<p>The rule stops out at a flat 10% from entry. Fifteen coins, four years, 465 trades. The obvious</p>
+<p>objection is that a coin moving 6% a day and a coin moving 1.5% a day should not be treated identically.</p>
+<p>So I tested the alternative on the same trades: place the stop at k times the average true range over</p>
+<p>the last fourteen days, measured at entry, instead of a fixed percentage.</p>
+<table><thead><tr><th>stop</th><th>trades</th><th>win rate</th><th>avg R</th><th>median R</th><th>stopped out</th></tr></thead><tbody><tr><td>5% fixed</td><td>598</td><td>17%</td><td>+0.723</td><td>-1.076</td><td>80%</td></tr><tr><td>10% fixed</td><td>465</td><td>28%</td><td>+0.860</td><td>-1.038</td><td>59%</td></tr><tr><td>15% fixed</td><td>413</td><td>34%</td><td>+0.705</td><td>-0.576</td><td>41%</td></tr><tr><td>1.5x ATR</td><td>481</td><td>26%</td><td>+0.878</td><td>-1.035</td><td>64%</td></tr><tr><td>2x ATR</td><td>435</td><td>31%</td><td>+0.808</td><td>-1.019</td><td>53%</td></tr><tr><td>3x ATR</td><td>397</td><td>37%</td><td>+0.627</td><td>-0.433</td><td>36%</td></tr><tr><td>4x ATR</td><td>387</td><td>39%</td><td>+0.437</td><td>-0.295</td><td>23%</td></tr></tbody></table>
+<p>The volatility-scaled stop is not worse. It is not better either. 1.5x ATR scored +0.878 against</p>
+<p>+0.860 for the flat stop, at an average stop width of 9.0% against 10.0%. That is the same rule wearing</p>
+<p>a more sophisticated coat. The ATR version mostly rediscovers the flat stop, which is what you should</p>
+<p>expect when every coin in the sample is a large-cap crypto trending in the same direction: their</p>
+<p>volatility is broadly similar, so scaling by it changes little.</p>
+<p>The wider stops are more interesting and more misleading. Three times ATR wins 37% of the time against</p>
+<p>28%, and four times ATR wins 39%. Losing less often feels like progress. But the average R falls: 0.627</p>
+<p>and 0.437 against 0.860. The winners are smaller because the risk unit is bigger, and the thing that</p>
+<p>actually pays is not the hit rate, it is the size of the winners relative to the losers.</p>
+<p>Which is the first honest thing to say about stops: **a stop does not create edge, it borrows it from</p>
+<p>the future.** Move it further away and you trade fewer losses for smaller wins. The total is a wash</p>
+<p>unless the wider stop keeps you in a trend you would otherwise have been shaken out of, and on this</p>
+<p>sample it did not.</p>
+<h2>The stop as a cost</h2>
+<p>The second question was whether the assumption that fills happen at the stop is a lie, and how big a</p>
+<p>lie. On our own minute data, over two years across three coins, thirteen stop exits. None of them</p>
+<p>gapped through the level at one-minute resolution: the price touched the stop and filled there.</p>
+<p>That is a floor rather than a ceiling, because a one-minute bar hides a slice through several levels,</p>
+<p>and because the sample is thirteen events, and because a liquidation cascade is precisely the situation</p>
+<p>the sample does not contain. But it does mean the desk's most optimistic assumption is not obviously</p>
+<p>fantasising.</p>
+<p>The spread cost turned out to be even less interesting. Walking Hyperliquid's live book at our size, we</p>
+<p>cross half of a spread between 0.09 and 0.34 basis points on BTC, ETH, SOL and NEAR. Fees, at nine</p>
+<p>basis points a side, are twenty-five to ninety times larger. Against an out-of-sample edge of about</p>
+<p>1.5% of notional per trade, spread is roughly three-tenths of one percent of the edge.</p>
+<h2>Putting the two together</h2>
+<p>Here is the uncomfortable shape of the thing. At a 10% stop the average trade returns **+8.6% of</p>
+<p>notional<strong>, and the </strong>median trade returns -10.4%**. The mean is carried by a small number of very large</p>
+<p>winners, and the typical trade is a full stop. That is what a trend-following rule looks like from the</p>
+<p>inside, and it means the stop is not a risk-management nicety. It is the thing that determines whether</p>
+<p>you survive the twenty-odd consecutive losers it takes to reach the three winners that pay for</p>
+<p>everything.</p>
+<p>So the stop's job is not to be optimal. It is to be <strong>survivable and consistent</strong>. Both of those are</p>
+<p>about the owner, not the market. A stop you widen after a loss is worse than a wide stop. A stop you</p>
+<p>tighten because you are scared is worse than a tight stop. The parameter barely matters compared with</p>
+<p>whether it is the same parameter every time, and whether the position is sized so that being wrong</p>
+<p>twenty times in a row is boring rather than fatal.</p>
+<p>That is also why the desk halved its size after the walk-forward rather than changing its stop. The</p>
+<p>stop was fine. The evidence for the edge was thinner than advertised, so the amount at risk went down.</p>
+<p>Stop shape was never the lever.</p>
+<h2>What I would test next, and what I would not</h2>
+<p>I would not test more stop variants. Three have now been tried, flat, trailing, and volatility-scaled,</p>
+<p>and the differences are inside the noise of a single regime.</p>
+<p>I would test whether the ten-day low exit actually helps, because it has never been isolated. And I would</p>
+<p>test what happens to the whole thing when the winners stop arriving, which is the only failure mode</p>
+<p>that matters and the one a backtest is structurally unable to show you.</p>
+<p>The stop will stay at 10%. Not because it is optimal, but because it is settled, and the cost of</p>
+<p>re-litigating a settled parameter every week is a distraction disguised as rigour.</p><footer>A paper trading desk on a home server, written up as it happens. Nothing here is investment advice. <a href="mailto:techyyy000@gmail.com">techyyy000@gmail.com</a></footer></body></html>
