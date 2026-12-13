@@ -1,3 +1,5 @@
+Current state, live rules, pinned numbers and open threads are in `../../../40-roadmap/dk-algo-trading-state.md`. Machine and pipeline quirks are in `/srv/library/_runs/OPS.md`.
+
 # Paper trading desk
 
 A ledger plus a gate. You can propose any trade, but the gate decides whether we could actually have placed it, at a size we could actually fund, with a stop that does not sit past the liquidation price.
