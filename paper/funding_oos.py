@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 
 import numpy as np
 
+from multi_asset_test import klines
+
 DAILY = os.path.expanduser("~/scratch/daily/BTC-USD_max.json")
 FUND = os.path.expanduser("~/scratch/funding/BTCUSDT.json")
 QTY = 0.00075
@@ -22,7 +24,18 @@ FEE_BPS = 19
 FX = 6.87
 
 
-def bars():
+def bars(source="binance", start="2019-09", until="2024-12"):
+    """Daily bars, from the provenance-checked Binance cache by default.
+
+    The original version read a Yahoo BTC-USD dump with no recorded window, so its numbers could not
+    be pinned like the rest of the research. `--source yahoo` keeps that path only to show what the
+    change of source does to the result.
+    """
+    if source == "binance":
+        s_ms = int(datetime.fromisoformat(start + "-01").replace(tzinfo=timezone.utc).timestamp() * 1000)
+        e_ms = int(datetime.fromisoformat(until + "-28").replace(tzinfo=timezone.utc).timestamp() * 1000)
+        return [(r[0] // 86400000, float(r[1]), float(r[2]), float(r[3]), float(r[4]))
+                for r in klines("BTCUSDT", s_ms, e_ms)]
     if not os.path.exists(DAILY):
         os.makedirs(os.path.dirname(DAILY), exist_ok=True)
         import urllib.request
@@ -61,11 +74,12 @@ def main():
     a.add_argument("--until", default="2024-12")
     a.add_argument("--stop", type=float, default=5.0)
     a.add_argument("--days", type=int, default=10)
+    a.add_argument("--source", default="binance", choices=["binance", "yahoo"])
     p = a.parse_args()
     d0 = int(datetime.fromisoformat(p.start + "-01").replace(tzinfo=timezone.utc).timestamp() // 86400)
     d1 = int(datetime.fromisoformat(p.until + "-28").replace(tzinfo=timezone.utc).timestamp() // 86400)
 
-    b = [x for x in bars() if d0 <= x[0] <= d1]
+    b = [x for x in bars(p.source, p.start, p.until) if d0 <= x[0] <= d1]
     f = funding()
     print(f"daily bars {p.start} to {p.until}: {len(b)} sessions, funding days cached: {len(f)}")
 
@@ -92,9 +106,9 @@ def main():
     NET = np.array([r[3] for r in rows])
     F = np.array([r[0] for r in rows])
     D = np.array([r[1] for r in rows])
-    print(f"\nbaseline: n={len(rows)}  avgR {R.mean():+.3f}  win {100 * (NET > 0).mean():.0f}%  sum {NET.sum():+.0f}\n")
+    print(f"\nbaseline: n={len(rows)}  avgR {R.mean():+.3f}  win {100 * (R > 0).mean():.0f}%  sum {R.sum():+.1f}\n")
 
-    print(f"{'split':<28} {'n':>4} {'avgR':>7} {'win%':>6} {'sum net':>8}")
+    print(f"{'split':<28} {'n':>4} {'avgR':>7} {'win%':>6} {'sum R':>8}")
     print("-" * 52)
     for label, m in (("funding > 0 (longs pay)", F > 0),
                      ("funding <= 0 (shorts pay)", F <= 0),
@@ -105,8 +119,8 @@ def main():
                      ("far below high & funding > 0", (D <= np.quantile(D, 1 / 3)) & (F > 0)),
                      ("far below high & funding <= 0", (D <= np.quantile(D, 1 / 3)) & (F <= 0))):
         if m.sum() >= 20:
-            print(f"{label:<28} {m.sum():>4} {R[m].mean():>+7.3f} {100 * (NET[m] > 0).mean():>5.0f}% "
-                  f"{NET[m].sum():>+8.0f}")
+            print(f"{label:<28} {m.sum():>4} {R[m].mean():>+7.3f} {100 * (R[m] > 0).mean():>5.0f}% "
+                  f"{R[m].sum():>+8.1f}")
 
 
 if __name__ == "__main__":
