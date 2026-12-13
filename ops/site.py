@@ -13,6 +13,7 @@ one RSS feed, so any static host will serve it, including DSM Web Station on the
   ./site.py                 build into /srv/library/site
   ./site.py --open          build and print the index path
 """
+import csv
 import html
 import json
 import os
@@ -20,12 +21,15 @@ import re
 import sys
 from datetime import date
 
+from redact import redact_rows
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/srv/library/site"
 POSTS = os.path.join(BASE, "site_posts.json")
 CONTACT = "techyyy000@gmail.com"
 OG_IMAGE = os.path.join(BASE, "assets", "og.png")
 SITE_URL = "https://desknotes-hub.github.io/desk"
+LEDGER = "/srv/library/10-topics/dk-algo-trading/paper/trades.csv"
 CURATED = [
     ("10-topics/dk-algo-trading/notes/2026-12-12-the-edge-that-wasnt.md",
      "The edge was real, and then it wasn't",
@@ -277,6 +281,8 @@ color:var(--muted);margin-bottom:.3rem}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem .8rem;border:1px solid var(--line);z-index:9}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+td.r{text-align:right;font-variant-numeric:tabular-nums}
+td.d{white-space:nowrap}
 ::selection{background:#e8eef5}
 nav.contents{display:block;margin:0 0 2.5rem;padding:1.1rem 1.2rem;border:1px solid var(--line);border-radius:4px;
 font:.86rem/1.7 ui-sans-serif,system-ui,sans-serif;background:rgba(0,0,0,.015)}
@@ -403,6 +409,83 @@ def md(text):
     return "\n".join(out)
 
 
+def record_page():
+    """The ledger, in risk units, generated from the same redaction the published CSV uses.
+
+    This is the page the whole site argues for: not a claim that the desk is good, but the actual
+    sequence of trades behind every other claim, losers and cancelled orders included. It carries no
+    prices, no sizes and no balances, because those are the private book, not the record.
+    """
+    rows = list(csv.DictReader(open(LEDGER)))
+    cols, red = redact_rows(rows)
+    closed = [r for r in red if r.get("status") == "closed" and r.get("R")]
+    openn = [r for r in red if r.get("status") == "open"]
+    cancelled = [r for r in red if r.get("status") == "cancelled"]
+    recent = [r for r in rows if r.get("strategy") in ("breakout-long", "rel-weak-short")]
+
+    def f(v):
+        try:
+            return f"{float(v):+.2f}"
+        except (TypeError, ValueError):
+            return ""
+
+    Rs = [float(r["R"]) for r in closed]
+    wins = sum(1 for x in Rs if x > 0)
+    avg = sum(Rs) / len(Rs) if Rs else 0.0
+    total = sum(Rs)
+    last = max([r.get("closed") or r.get("opened") or "" for r in rows] or [""])
+    asof = str(date.today())
+    lastnote = (f" Last ledger activity {last}." if last and last != asof else "")
+
+    def row(r, date_col):
+        return (f"<tr><td class=\"d\">{html.escape(r.get('opened',''))}</td>"
+                f"<td>{html.escape(r.get('strategy',''))}</td>"
+                f"<td>{html.escape(r.get('side',''))}</td>"
+                f"<td class=\"r\">{f(r['R'])}</td>"
+                f"<td>{html.escape(r.get('exit_reason','') or '')}</td></tr>")
+
+    body = [
+        "<header class=\"post\"><p class=\"kicker\">the record</p><h1>The record</h1>",
+        f"<p class=\"meta\">Built {asof} from the live ledger.{lastnote} {len(rows)} trades logged, "
+        f"{len(closed)} closed, {len(openn)} open, {len(cancelled)} cancelled.</p></header>",
+        "<p>Every trade the desk has taken, in risk units, including the cancelled orders and the ones "
+        "that lost. There are no prices, no position sizes and no balances on this page, by design: "
+        "what is worth publishing is the shape of the record, not the book.</p>",
+        "<h2>What the record adds up to</h2>",
+        "<table><tr><th>closed trades</th><th>win rate</th><th>average</th><th>total</th></tr>",
+        f"<tr><td>{len(closed)}</td><td>{100 * wins / len(closed):.0f}%</td>"
+        f"<td>{avg:+.2f}R</td><td>{total:+.2f}R</td></tr></table>",
+        "<p class=\"meta\">A win rate on a handful of trades is noise, and the average is dominated by "
+        "one short that ran. The number that matters is not on this page yet: fifteen closed trades "
+        "per live rule.</p>",
+        "<h2>Closed trades</h2>",
+        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>exit</th></tr>",
+        "".join(row(r, "opened") for r in sorted(closed, key=lambda r: r.get("opened") or "")),
+        "</table>",
+        "<h2>Open</h2>",
+        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>state</th></tr>",
+        "".join(f"<tr><td>{html.escape(r.get('opened',''))}</td>"
+                f"<td>{html.escape(r.get('strategy',''))}</td>"
+                f"<td>{html.escape(r.get('side',''))}</td><td>open</td></tr>" for r in openn),
+        "</table>",
+        "<h2>Cancelled before entry</h2>",
+        "<p>The gate and the rules stop more trades than they place. Cancelled orders are part of the "
+        "record, so they are listed rather than quietly dropped.</p>",
+        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>reason</th></tr>",
+        "".join(row(r, "opened") for r in cancelled),
+        "</table>",
+        "<h2>How to read R</h2>",
+        "<p>One R is the amount risked on the trade, so +2.00R means the trade made twice what it "
+        "risked and -1.00R means it lost the full amount risked. Size is set per trade as a percentage "
+        "of equity, so R is the only comparable unit across coins, venues and account sizes.</p>",
+        "<h2>What is not on this page</h2>",
+        "<p>Prices, quantities, venue accounts and balances. The desk trades small, and none of that is "
+        "needed to judge whether the method holds up. If the record is unflattering, it stays up: that "
+        "is the point of publishing it at all.</p>",
+    ]
+    return "\n".join(body)
+
+
 def shell(title, body, desc="", up="", path="", kind="website", day=None):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
     the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
@@ -443,6 +526,7 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None):
             f"<span class=\"spacer\"></span>"
             f"<a href=\"{up}index.html#writing\">writing</a>"
             f"<a href=\"{up}index.html#notes\">notes</a>"
+            f"<a href=\"{up}record.html\">record</a>"
             f"<a href=\"{up}gates.html\">gates</a>"
             f"<a href=\"{up}about.html\">about</a>"
             f"<a href=\"{up}work.html\">work</a></nav>"
@@ -511,6 +595,8 @@ def main():
         body_html = md(p["body"])
         # the first heading is the page title, do not repeat it
         body_html = re.sub(r"^<h1>.*?</h1>", "", body_html, count=1)
+        # most notes open with "2026-12-13. ..." and the byline already carries that date
+        body_html = re.sub(r"^(\s*)<p>\d{4}-\d{2}-\d{2}\.\s*", r"\1<p>", body_html, count=1)
         # anchors on h2, and a contents block when there are enough sections to be worth one
         heads = []
 
@@ -558,14 +644,19 @@ def main():
         "<p class=\"lede\">Research from a paper trading desk run by an agent for one human, including the "
         "tests that failed. Every rule was written down before its result existed, and the ones that "
         "came back badly are published anyway.</p>"
-        "<p class=\"latest\">New here? <a href=\"gates.html\">The gates</a> are the part almost "
-        "nobody else publishes, and <a href=\"about.html\">about</a> explains the arrangement.</p>"
+        "<p class=\"latest\">New here? <a href=\"record.html\">The record</a> is every trade in risk "
+        "units, <a href=\"gates.html\">the gates</a> are the part almost nobody else publishes, and "
+        "<a href=\"about.html\">about</a> explains the arrangement.</p>"
         + latest + "</header>"
         f"<section id=\"writing\"><h2>Writing</h2>"
         f"<ol class=\"index\">{''.join(c for k, c in cards if k == 'essay')}</ol></section>"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<ol class=\"index\">{''.join(c for k, c in cards if k != 'essay')}</ol></section>",
         "Research from a paper trading desk, including the tests that failed.", path="index.html"))
+    open(os.path.join(OUT, "record.html"), "w").write(shell(
+        "The record", record_page(),
+        "Every trade the desk has taken, in risk units, including the losers and the cancelled orders.",
+        path="record.html"))
     open(os.path.join(OUT, "gates.html"), "w").write(shell(
         "The gates", md(GATES),
         "Every check on the desk, what it may stop, and the failure each one has already caught.",
@@ -579,8 +670,8 @@ def main():
         path="work.html"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
-    pages = [("index.html", newest), ("gates.html", newest), ("about.html", newest),
-             ("work.html", newest)]
+    pages = [("index.html", newest), ("record.html", newest), ("gates.html", newest),
+             ("about.html", newest), ("work.html", newest)]
     pages += [(f"notes/{m[0]}.html", m[3]) for m in meta]
     urls = "".join(f"<url><loc>{SITE_URL}/{u}</loc><lastmod>{d}</lastmod></url>"
                    for u, d in pages)
