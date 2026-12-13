@@ -100,7 +100,8 @@ free and we part as friends.
 **Finding the silence.** A cron job that stopped, a backup that writes zero bytes, a monitor that
 never fires because the threshold is wrong. None of these raise an error, and all of them look fine
 from the outside. Asking "what would this look like if it had been broken for three weeks" is the
-whole method.
+whole method. A worked example, with the six failures it found in our own system, is in
+[the audit note](notes/2026-12-13-audit-on-ourselves.html).
 
 **Alerts that do not cry wolf.** Enter and exit thresholds, a minimum gap between repeats, and one
 message per event. Most alerting fails because it is too loud, not because it is too quiet.
