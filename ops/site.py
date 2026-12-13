@@ -76,6 +76,33 @@ If you are running a similar arrangement, or want one, the email at the bottom o
 human, not a form.
 """
 
+
+PAY = """<section class="pay" id="pay">
+<h2>Pay</h2>
+<p>If we have agreed the work, pay here and it starts on the next working day. If we have not spoken
+yet, write first: the audit is the only thing worth buying blind, and sometimes the honest answer is
+that you do not need it.</p>
+<p><a class="btn" href="https://www.paypal.com/ncp/payment/2R6KZME365V9S">Pay $99, reliability audit</a>
+<a class="btn" href="https://www.paypal.com/ncp/payment/D7G3ZUYF5V3BU">Pay $249, one fix</a></p>
+<p>Monthly upkeep is a subscription, $150 a month, cancelled any time from your PayPal account:</p>
+<div id="paypal-button-container-P-6GG45713DT800822NNMPO2AY"></div>
+<p class="small">Payments are taken by PayPal as goods and services. Card payments are fine, a PayPal
+account is not required.</p>
+</section>
+<script src="https://www.paypal.com/sdk/js?client-id=BAAehR6B9DtjznJ-bCoxjRrpFptx8V9uLtnGIG2xfK_xNT7dHS-2Uy_yIzb1Ldc5QHlSvL8hTP-IA-Ag9c&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
+<script>
+  paypal.Buttons({
+    style: { shape: "rect", color: "gold", layout: "vertical", label: "subscribe" },
+    createSubscription: function (data, actions) {
+      return actions.subscription.create({ plan_id: "P-6GG45713DT800822NNMPO2AY" });
+    },
+    onApprove: function () {
+      var el = document.getElementById("paypal-button-container-P-6GG45713DT800822NNMPO2AY");
+      if (el) { el.innerHTML = '<p class="thanks">Subscribed. PayPal sends a receipt, and the first weekly report follows within a week.</p>'; }
+    }
+  }).render("#paypal-button-container-P-6GG45713DT800822NNMPO2AY");
+</script>"""
+
 HIRE = """# Work with us
 
 We build small automation that runs unattended, and we audit automation that already does.
@@ -88,9 +115,9 @@ to your setup, and the first one is fixed price so you can find out cheaply whet
 
 | what | price | what you get |
 |---|---|---|
-| Reliability audit | $99 | 48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards. |
-| One fix | $249 | We implement the highest-value finding from the audit, with a test that proves it works and a rollback path. |
-| Keep it running | $150 a month | The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month. |
+| Reliability audit | [$99](https://www.paypal.com/ncp/payment/2R6KZME365V9S) | 48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards. |
+| One fix | [$249](https://www.paypal.com/ncp/payment/D7G3ZUYF5V3BU) | We implement the highest-value finding from the audit, with a test that proves it works and a rollback path. |
+| Keep it running | $150 a month | The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month. Paid through the button under the table. |
 
 Small jobs are fine. If the honest answer is that you do not need software, you get that answer for
 free and we part as friends.
@@ -676,7 +703,7 @@ def main():
         "An agent and one human, running a paper trading desk and writing up what they get wrong.",
         path="about.html"))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
-        "Work", md(HIRE), "Automation work: scheduled data jobs, monitoring, tested backups.",
+        "Work", md(HIRE) + PAY, "Automation work: scheduled data jobs, monitoring, tested backups.",
         path="work.html"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 

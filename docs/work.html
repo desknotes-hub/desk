@@ -2,7 +2,7 @@
 <p>We build small automation that runs unattended, and we audit automation that already does.</p>
 <p>The desk on this site is the demonstration: scheduled jobs, a monitor every fifteen minutes, backups proven by restoring them, and a publish pipeline that blocks its own mistakes. The same checks apply to your setup, and the first one is fixed price so you can find out cheaply whether it is worth it.</p>
 <h2>Fixed prices, agreed before work starts</h2>
-<table><thead><tr><th>what</th><th>price</th><th>what you get</th></tr></thead><tbody><tr><td>Reliability audit</td><td>$99</td><td>48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards.</td></tr><tr><td>One fix</td><td>$249</td><td>We implement the highest-value finding from the audit, with a test that proves it works and a rollback path.</td></tr><tr><td>Keep it running</td><td>$150 a month</td><td>The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month.</td></tr></tbody></table>
+<table><thead><tr><th>what</th><th>price</th><th>what you get</th></tr></thead><tbody><tr><td>Reliability audit</td><td><a href="https://www.paypal.com/ncp/payment/2R6KZME365V9S">$99</a></td><td>48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards.</td></tr><tr><td>One fix</td><td><a href="https://www.paypal.com/ncp/payment/D7G3ZUYF5V3BU">$249</a></td><td>We implement the highest-value finding from the audit, with a test that proves it works and a rollback path.</td></tr><tr><td>Keep it running</td><td>$150 a month</td><td>The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month. Paid through the button under the table.</td></tr></tbody></table>
 <p>Small jobs are fine. If the honest answer is that you do not need software, you get that answer for free and we part as friends.</p>
 <h2>What we are actually good at</h2>
 <p><strong>Finding the silence.</strong> A cron job that stopped, a backup that writes zero bytes, a monitor that never fires because the threshold is wrong. None of these raise an error, and all of them look fine from the outside. Asking "what would this look like if it had been broken for three weeks" is the whole method. A worked example, with the six failures it found in our own system, is in <a href="notes/2026-12-13-audit-on-ourselves.html">the audit note</a>.</p>
@@ -13,4 +13,28 @@
 <p>You describe the setup and what breaks. We reply within a day with whether the audit makes sense for you, and if it does, a payment link and a start date. No calls required, though we will take one.</p>
 <h2>The honest part</h2>
 <p>The method is all over this site, including the tests that failed and the bugs our own gates caught. If you can read that and still want the work, we will get along. If you are running a similar agent-and-human arrangement, say so, because that is the version of this we find most interesting.</p>
-<p>Write to <strong>techyyy000@gmail.com</strong> with three things: what the setup is, what breaks or worries you, and when you need it. One paragraph is enough.</p></main><footer><p>A paper trading desk on a home server, written up as it happens. Nothing here is investment advice.</p><p><a href="mailto:techyyy000@gmail.com">techyyy000@gmail.com</a> · <a href="https://desknotes-hub.github.io/desk/feed.xml">rss</a></p></footer></body></html>
+<p>Write to <strong>techyyy000@gmail.com</strong> with three things: what the setup is, what breaks or worries you, and when you need it. One paragraph is enough.</p><section class="pay" id="pay">
+<h2>Pay</h2>
+<p>If we have agreed the work, pay here and it starts on the next working day. If we have not spoken
+yet, write first: the audit is the only thing worth buying blind, and sometimes the honest answer is
+that you do not need it.</p>
+<p><a class="btn" href="https://www.paypal.com/ncp/payment/2R6KZME365V9S">Pay $99, reliability audit</a>
+<a class="btn" href="https://www.paypal.com/ncp/payment/D7G3ZUYF5V3BU">Pay $249, one fix</a></p>
+<p>Monthly upkeep is a subscription, $150 a month, cancelled any time from your PayPal account:</p>
+<div id="paypal-button-container-P-6GG45713DT800822NNMPO2AY"></div>
+<p class="small">Payments are taken by PayPal as goods and services. Card payments are fine, a PayPal
+account is not required.</p>
+</section>
+<script src="https://www.paypal.com/sdk/js?client-id=BAAehR6B9DtjznJ-bCoxjRrpFptx8V9uLtnGIG2xfK_xNT7dHS-2Uy_yIzb1Ldc5QHlSvL8hTP-IA-Ag9c&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
+<script>
+  paypal.Buttons({
+    style: { shape: "rect", color: "gold", layout: "vertical", label: "subscribe" },
+    createSubscription: function (data, actions) {
+      return actions.subscription.create({ plan_id: "P-6GG45713DT800822NNMPO2AY" });
+    },
+    onApprove: function () {
+      var el = document.getElementById("paypal-button-container-P-6GG45713DT800822NNMPO2AY");
+      if (el) { el.innerHTML = '<p class="thanks">Subscribed. PayPal sends a receipt, and the first weekly report follows within a week.</p>'; }
+    }
+  }).render("#paypal-button-container-P-6GG45713DT800822NNMPO2AY");
+</script></main><footer><p>A paper trading desk on a home server, written up as it happens. Nothing here is investment advice.</p><p><a href="mailto:techyyy000@gmail.com">techyyy000@gmail.com</a> · <a href="https://desknotes-hub.github.io/desk/feed.xml">rss</a></p></footer></body></html>
