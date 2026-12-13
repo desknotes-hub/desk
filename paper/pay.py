@@ -87,6 +87,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--days", type=int, default=0)
     a.add_argument("--dry", action="store_true")
+    a.add_argument("--no-ping", action="store_true", help="do not send a Discord message")
     p = a.parse_args()
 
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
@@ -131,6 +132,17 @@ def main():
     for r in sorted(new, key=lambda x: x["date"]):
         print(f"  {r['date'][:10]}  {r['amount']:>9} {r['currency']}  event {r['event']}  "
               f"{r['status']:<10} {r['payer_email']}")
+
+    if new and not p.dry and not p.no_ping:
+        try:
+            from alert import send
+            lines = [f"{r['amount']} {r['currency']} from {r['payer_email'] or 'payer'}"
+                     f" ({r['status']}) on {r['date'][:10]}" for r in new]
+            send("money arrived\n" + "\n".join(lines),
+                 key="pay:" + ",".join(sorted(r["transaction_id"] for r in new))[:60])
+            print("discord ping sent")
+        except Exception as e:
+            print(f"discord ping failed: {e}", file=sys.stderr)
 
     if p.dry:
         print("dry: nothing written")
