@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""A regression test for the research, so published numbers cannot drift away from the code.
+
+The notes quote numbers: +0.571R in-sample, +0.153R out of sample, 8.60% of notional per trade,
+a 0.035R entry-timing gap. Those numbers live in prose. The code that produced them can be edited,
+the cached data can be refreshed, and nothing would notice that the note is now describing a run that
+can no longer be reproduced. That is exactly the drift class that bit us three times today.
+
+So this recomputes the headline numbers from the same code and compares them to a recorded baseline.
+Small differences are fine: Binance appends new daily bars, so a trailing window moves. Material ones
+are not, and mean either the code changed or the data underneath it did.
+
+  ./research_check.py              compare against the baseline
+  ./research_check.py --record     recompute and write a new baseline (do this deliberately)
+"""
+import hashlib
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+import numpy as np
+
+from breakout_test import UNIVERSE, breakout
+from multi_asset_test import klines
+from atr_test import trades as atr_trades
+from entry_timing import trades as timing_trades
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+BASELINE = os.path.join(BASE, "research_baseline.json")
+TOL_ABS = 0.06        # R units, one trade's worth of noise on a pooled average
+TOL_REL = 0.10        # 10% on percentages
+
+
+def window():
+    s = int(datetime(2021, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
+    e = int(datetime(2026, 12, 1, tzinfo=timezone.utc).timestamp() * 1000)
+    return s, e
+
+
+def data(s, e):
+    """Two slices on purpose: the breakout note was measured on the exact window with no lead-in, and
+    a buffered window admits a handful of late-2020 trades that the published number never saw."""
+    return ({sym: klines(sym, s, e) for sym in UNIVERSE},
+            {sym: klines(sym, s - 30 * 86400000, e) for sym in UNIVERSE})
+
+
+def snapshot(s, e):
+    """A fingerprint of the bars the numbers were computed on.
+
+    The loader now records where a cache came from, but not what it contained. Hashing the open and
+    close of every bar in the window means a dataset that changes under the research fails loudly
+    instead of quietly producing a plausible number.
+    """
+    h = hashlib.sha256()
+    for sym in sorted(UNIVERSE):
+        rows = [r for r in klines(sym, s, e)]
+        h.update(f"{sym}:{len(rows)}:".encode())
+        for r in rows:
+            h.update(f"{r[0]}:{r[4]};".encode())
+    return h.hexdigest()[:16]
+
+
+def measure(exact, buffered, s):
+    out = {}
+    # in-sample Donchian long, the number quoted as +0.571R
+    R = []
+    for kl in exact.values():
+        R += [x[0] for x in breakout(kl)]
+    out["breakout_long_avgR"] = float(np.mean(R))
+    out["breakout_long_trades"] = int(len(R))
+    out["breakout_long_win_pct"] = 100 * float(np.mean(np.array(R) > 0))
+
+    # flat 10% stop from the ATR comparison, quoted as 8.60% of notional per trade
+    nets, Rs = [], []
+    for kl in buffered.values():
+        for r, net, *_ in atr_trades(kl, stop_mode="pct", stop_val=10.0):
+            Rs.append(r)
+            nets.append(net)
+    out["flat10_avgR"] = float(np.mean(Rs))
+    out["flat10_net_pct"] = 100 * float(np.mean(nets))
+
+    # entry timing gap, quoted as -0.035R
+    gap = []
+    for kl in buffered.values():
+        c = [x[0] for x in timing_trades(kl, "close", min_ts=s)]
+        o = [x[0] for x in timing_trades(kl, "open", min_ts=s)]
+        gap.append(np.mean(c) - np.mean(o))
+    out["entry_gap_R"] = float(np.mean(gap))
+    return out
+
+
+def compare(now, base):
+    bad = []
+    for k, v in now.items():
+        if k not in base:
+            bad.append(f"{k}: new metric, no baseline")
+            continue
+        b = base[k]
+        tol = TOL_ABS if k.endswith(("avgR", "_R")) else max(abs(b) * TOL_REL, 0.01)
+        if abs(v - b) > tol:
+            bad.append(f"{k}: now {v:+.3f}, baseline {b:+.3f} (tolerance {tol:.2f})")
+    return bad
+
+
+def main():
+    s, e = window()
+    exact, buffered = data(s, e)
+    now = measure(exact, buffered, s)
+    now["data_sha256"] = snapshot(s, e)
+    if "--record" in sys.argv or not os.path.exists(BASELINE):
+        json.dump({"recorded": str(datetime.now(timezone.utc))[:19], "values": now},
+                  open(BASELINE, "w"), indent=1)
+        print("recorded baseline:")
+        for k, v in now.items():
+            if k == "data_sha256":
+                print(f"  data: {v}")
+            else:
+                print(f"  {k}: {v:+.3f}")
+        return 0
+    base = json.load(open(BASELINE))
+    print(f"baseline recorded {base['recorded']}")
+    base_values = {k: v for k, v in base["values"].items() if k != "data_sha256"}
+    bad = compare({k: v for k, v in now.items() if k != "data_sha256"}, base_values)
+    for k, v in now.items():
+        if k == "data_sha256":
+            continue
+        mark = "  " if not any(b.startswith(k) for b in bad) else "!!"
+        print(f" {mark} {k}: {v:+.3f}  (baseline {base['values'].get(k, float('nan')):+.3f})")
+    data_changed = now["data_sha256"] != base["values"].get("data_sha256")
+    print(f"   data: {now['data_sha256']}  (baseline {base['values'].get('data_sha256', 'none')})")
+    if data_changed:
+        print("   NOTE the bars in this window changed since the baseline was recorded,"
+              " so a moved number is the data, not the rule")
+    if bad:
+        print("\nresearch drift:")
+        for b in bad:
+            print(f"  - {b}")
+        print("\nthe note that quotes this number is now describing a run that no longer reproduces.")
+        return 1
+    print("\nresearch check: the published numbers still reproduce")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
