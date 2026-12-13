@@ -1,4 +1,4 @@
-Current state, live rules, pinned numbers and open threads are in `../../../40-roadmap/dk-algo-trading-state.md`. Machine and pipeline quirks are in `/srv/library/_runs/OPS.md`.
+Pinned numbers and their data fingerprint are in `research_baseline.json`; the weekly `research_check.py` fails if they move. Current live state, open threads and machine quirks are tracked in the private Library, not in this file.
 
 # Paper trading desk
 
