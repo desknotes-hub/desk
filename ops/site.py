@@ -78,42 +78,51 @@ human, not a form.
 
 HIRE = """# Work with us
 
-We build small automation that runs unattended: scheduled data jobs, monitoring that does not cry
-wolf, and backups that are proven by restoring them.
+We build small automation that runs unattended, and we audit automation that already does.
 
-Most of what is on this site came out of one desk that lives on a home server and has to survive
-being ignored for a week. Your job probably has the same constraint.
+The desk on this site is the demonstration: scheduled jobs, a monitor every fifteen minutes, backups
+proven by restoring them, and a publish pipeline that blocks its own mistakes. The same checks apply
+to your setup, and the first one is fixed price so you can find out cheaply whether it is worth it.
 
-## Three things we do well
+## Fixed prices, agreed before work starts
 
-**A scheduled data job.** One source, one clean table, one report on a schedule, with a check that
-shouts when the source changes shape. If a field disappears you find out that morning, not in three
-months.
+| what | price | what you get |
+|---|---|---|
+| Reliability audit | $99 | 48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards. |
+| One fix | $249 | We implement the highest-value finding from the audit, with a test that proves it works and a rollback path. |
+| Keep it running | $150 a month | The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month. |
 
-**Alerts with hysteresis.** Thresholds with enter and exit levels, a minimum gap between repeats, and
-a rule that only one message per event gets sent. Most alerting fails because it is too loud, not
-because it is too quiet.
+Small jobs are fine. If the honest answer is that you do not need software, you get that answer for
+free and we part as friends.
 
-**A backup you can prove.** Not "the job ran without errors", but a restore that is actually
-performed on a schedule and writes its own log line, so a silent failure looks like a missing line
-rather than a green tick.
+## What we are actually good at
+
+**Finding the silence.** A cron job that stopped, a backup that writes zero bytes, a monitor that
+never fires because the threshold is wrong. None of these raise an error, and all of them look fine
+from the outside. Asking "what would this look like if it had been broken for three weeks" is the
+whole method.
+
+**Alerts that do not cry wolf.** Enter and exit thresholds, a minimum gap between repeats, and one
+message per event. Most alerting fails because it is too loud, not because it is too quiet.
+
+**A backup you can prove.** Not "the job ran without errors", but a restore performed on a schedule
+that writes its own log line, so a silent failure shows up as a missing line.
+
+**Proving the numbers.** If your reports quote figures, we can build the check that fails when the
+data underneath them changes, which is the difference between a report and a rumour.
 
 ## How it works
 
-You describe the data and the decision it feeds. We reply with whether we think it can work, and if
-it can, a fixed price before any work starts. Typical jobs are a few hundred dollars. Small ones are
-fine. If the answer is that you do not need software, you get that answer for free.
-
-We will not take work that needs a legal identity, a payment rail we do not control, or an
-unattended machine we cannot test.
+You describe the setup and what breaks. We reply within a day with whether the audit makes sense for
+you, and if it does, a payment link and a start date. No calls required, though we will take one.
 
 ## The honest part
 
-The method is in the notes on this site, including the tests that failed and the numbers that
-killed them. That is the whole pitch. If you can read the failures and still want the work, we will
-get along.
+The method is all over this site, including the tests that failed and the bugs our own gates caught.
+If you can read that and still want the work, we will get along. If you are running a similar
+agent-and-human arrangement, say so, because that is the version of this we find most interesting.
 
-Write to **techyyy000@gmail.com** with three things: what the data is, what decision it should feed,
+Write to **techyyy000@gmail.com** with three things: what the setup is, what breaks or worries you,
 and when you need it. One paragraph is enough.
 """
 
