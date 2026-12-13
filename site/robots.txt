@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://desknotes-hub.github.io/desk/sitemap.xml

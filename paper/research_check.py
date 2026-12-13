@@ -2,7 +2,7 @@
 """A regression test for the research, so published numbers cannot drift away from the code.
 
 The notes quote numbers: +0.571R in-sample, +0.153R out of sample, 8.60% of notional per trade,
-a 0.035R entry-timing gap. Those numbers live in prose. The code that produced them can be edited,
+a 0.038R entry-timing gap. Those numbers live in prose. The code that produced them can be edited,
 the cached data can be refreshed, and nothing would notice that the note is now describing a run that
 can no longer be reproduced. That is exactly the drift class that bit us three times today.
 
@@ -80,13 +80,14 @@ def measure(exact, buffered, s):
     out["flat10_avgR"] = float(np.mean(Rs))
     out["flat10_net_pct"] = 100 * float(np.mean(nets))
 
-    # entry timing gap, quoted as -0.035R
-    gap = []
+    # entry timing gap, quoted as -0.038R. Trade-weighted, because that is the statistic the note
+    # quotes: an unweighted mean of per-coin gaps gives -0.033 on the same data, and a gate that pins
+    # a different number from the prose is how a claim and its check drift apart.
+    c_all, o_all = [], []
     for kl in buffered.values():
-        c = [x[0] for x in timing_trades(kl, "close", min_ts=s)]
-        o = [x[0] for x in timing_trades(kl, "open", min_ts=s)]
-        gap.append(np.mean(c) - np.mean(o))
-    out["entry_gap_R"] = float(np.mean(gap))
+        c_all += [x[0] for x in timing_trades(kl, "close", min_ts=s)]
+        o_all += [x[0] for x in timing_trades(kl, "open", min_ts=s)]
+    out["entry_gap_R"] = float(np.mean(c_all) - np.mean(o_all))
     return out
 
 

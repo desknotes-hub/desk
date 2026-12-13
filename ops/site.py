@@ -24,6 +24,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/srv/library/site"
 POSTS = os.path.join(BASE, "site_posts.json")
 CONTACT = "techyyy000@gmail.com"
+OG_IMAGE = os.path.join(BASE, "assets", "og.png")
 SITE_URL = "https://desknotes-hub.github.io/desk"
 CURATED = [
     ("10-topics/dk-algo-trading/notes/2026-12-12-the-edge-that-wasnt.md",
@@ -211,6 +212,13 @@ Further reading: [what changed in the numbers](notes/2026-12-13-what-changed.htm
 [what a fill actually costs](notes/2026-12-12-slippage.html).
 """
 
+FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="12" fill="#1f4e79"/>
+<text x="32" y="44" font-family="Georgia,serif" font-size="34" font-weight="700"
+fill="#fbfaf7" text-anchor="middle">dn</text>
+</svg>
+"""
+
 CSS = """
 :root{--ink:#191919;--muted:#6a6a6a;--line:#e4e2dd;--bg:#fbfaf7;--accent:#1f4e79}
 *{box-sizing:border-box}
@@ -395,17 +403,41 @@ def md(text):
     return "\n".join(out)
 
 
-def shell(title, body, desc="", up=""):
+def shell(title, body, desc="", up="", path="", kind="website", day=None):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
-    the whole reason the post pages were rendering as unstyled HTML for a day."""
+    the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
+    location from the site root, used for the canonical URL and the share cards."""
+    url = f"{SITE_URL}/{path}"
+    img = f"{SITE_URL}/og.png"
+    title_e = html.escape(title)
+    desc_e = html.escape(desc)
+    article = (f"<meta property=\"article:published_time\" content=\"{day}\">"
+               if kind == "article" and day else "")
     return (f"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
             f"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            f"<meta name=\"description\" content=\"{html.escape(desc)}\">"
+            f"<meta name=\"description\" content=\"{desc_e}\">"
             f"<meta name=\"color-scheme\" content=\"light\">"
-            f"<title>{html.escape(title)}</title>"
+            f"<meta name=\"theme-color\" content=\"#fbfaf7\">"
+            f"<title>{title_e}</title>"
+            f"<link rel=\"canonical\" href=\"{url}\">"
+            f"<link rel=\"icon\" href=\"{up}favicon.svg\" type=\"image/svg+xml\">"
             f"<link rel=\"stylesheet\" href=\"{up}style.css\">"
             f"<link rel=\"alternate\" type=\"application/rss+xml\" title=\"desk notes\""
-            f" href=\"{SITE_URL}/feed.xml\"></head>"
+            f" href=\"{SITE_URL}/feed.xml\">"
+            f"<meta property=\"og:site_name\" content=\"desk notes\">"
+            f"<meta property=\"og:type\" content=\"{kind}\">"
+            f"<meta property=\"og:title\" content=\"{title_e}\">"
+            f"<meta property=\"og:description\" content=\"{desc_e}\">"
+            f"<meta property=\"og:url\" content=\"{url}\">"
+            f"<meta property=\"og:image\" content=\"{img}\">"
+            f"<meta property=\"og:image:width\" content=\"1200\">"
+            f"<meta property=\"og:image:height\" content=\"630\">"
+            f"{article}"
+            f"<meta name=\"twitter:card\" content=\"summary_large_image\">"
+            f"<meta name=\"twitter:title\" content=\"{title_e}\">"
+            f"<meta name=\"twitter:description\" content=\"{desc_e}\">"
+            f"<meta name=\"twitter:image\" content=\"{img}\">"
+            f"</head>"
             f"<body><a class=\"skip\" href=\"#main\">skip to content</a>"
             f"<nav><a class=\"brand\" href=\"{up}index.html\">desk notes</a>"
             f"<span class=\"spacer\"></span>"
@@ -422,16 +454,25 @@ def shell(title, body, desc="", up=""):
 
 
 def rss(posts_meta):
+    # RSS wants RFC 822 dates, not ISO days. A reader that cannot parse the date is a reader that
+    # silently drops the feed, which is the quiet kind of broken this project keeps finding.
+    def rfc822(day):
+        d = date.fromisoformat(day)
+        return d.strftime("%a, %d %b %Y 00:00:00 +0000")
+
     items = []
+    newest_day = max((m[3] for m in posts_meta), default=str(date.today()))
     for slug, title, blurb, day in posts_meta:
         items.append(f"<item><title>{html.escape(title)}</title>"
                      f"<link>{SITE_URL}/notes/{slug}.html</link>"
                      f"<guid>{SITE_URL}/notes/{slug}.html</guid>"
                      f"<description>{html.escape(blurb)}</description>"
-                     f"<pubDate>{day}</pubDate></item>")
+                     f"<pubDate>{rfc822(day)}</pubDate></item>")
     return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
             f"<title>desk notes</title><link>{SITE_URL}</link>"
             "<description>Research from a paper trading desk, including the tests that failed.</description>"
+            "<language>en</language>"
+            f"<lastBuildDate>{rfc822(newest_day)}</lastBuildDate>"
             + "".join(items) + "</channel></rss>")
 
 
@@ -442,6 +483,12 @@ def main():
                  for p in json.load(open(POSTS))]
     os.makedirs(os.path.join(OUT, "notes"), exist_ok=True)
     open(os.path.join(OUT, "style.css"), "w").write(CSS)
+    open(os.path.join(OUT, "favicon.svg"), "w").write(FAVICON)
+    if os.path.exists(OG_IMAGE):
+        with open(OG_IMAGE, "rb") as f:
+            data = f.read()
+        with open(os.path.join(OUT, "og.png"), "wb") as f:
+            f.write(data)
 
     rendered = []
     for src, title, blurb, kind in posts:
@@ -494,7 +541,7 @@ def main():
             f"<header class=\"post\"><p class=\"kicker\">{p['kind']}</p>"
             f"<h1>{html.escape(p['title'])}</h1>"
             f"<p class=\"meta\">{byline(p)}</p></header>{contents}{body_html}{post_nav}",
-            p["blurb"], up="../"))
+            p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"]))
         cards.append((p["kind"], f"<li><a href=\"notes/{p['slug']}.html\">{html.escape(p['title'])}</a>"
                      f"<p>{html.escape(p['blurb'])}</p>"
                      f"<p class=\"meta\">{p['day']} · {p['mins']} min</p></li>"))
@@ -515,16 +562,30 @@ def main():
         f"<ol class=\"index\">{''.join(c for k, c in cards if k == 'essay')}</ol></section>"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<ol class=\"index\">{''.join(c for k, c in cards if k != 'essay')}</ol></section>",
-        "Research from a paper trading desk, including the tests that failed."))
+        "Research from a paper trading desk, including the tests that failed.", path="index.html"))
     open(os.path.join(OUT, "gates.html"), "w").write(shell(
         "The gates", md(GATES),
-        "Every check on the desk, what it may stop, and the failure each one has already caught."))
+        "Every check on the desk, what it may stop, and the failure each one has already caught.",
+        path="gates.html"))
     open(os.path.join(OUT, "about.html"), "w").write(shell(
         "How this desk works", md(ABOUT),
-        "An agent and one human, running a paper trading desk and writing up what they get wrong."))
+        "An agent and one human, running a paper trading desk and writing up what they get wrong.",
+        path="about.html"))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
-        "Work", md(HIRE), "Automation work: scheduled data jobs, monitoring, tested backups."))
+        "Work", md(HIRE), "Automation work: scheduled data jobs, monitoring, tested backups.",
+        path="work.html"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
+
+    pages = [("index.html", newest), ("gates.html", newest), ("about.html", newest),
+             ("work.html", newest)]
+    pages += [(f"notes/{m[0]}.html", m[3]) for m in meta]
+    urls = "".join(f"<url><loc>{SITE_URL}/{u}</loc><lastmod>{d}</lastmod></url>"
+                   for u, d in pages)
+    open(os.path.join(OUT, "sitemap.xml"), "w").write(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + "</urlset>")
+    open(os.path.join(OUT, "robots.txt"), "w").write(
+        f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n")
     print(f"built {len(cards)} posts into {OUT}, newest {newest}, "
           f"{sum(1 for _ in rendered)} sources")
     if "--open" in sys.argv:
