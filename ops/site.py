@@ -112,6 +112,105 @@ Write to **techyyy000@gmail.com** with three things: what the data is, what deci
 and when you need it. One paragraph is enough.
 """
 
+GATES = """# The gates
+
+Every guard on this desk exists because something got past the one before it. None of them are
+features. They are scars, and each one is a step whose only job is to fail, so that a quiet mistake
+turns into a loud one.
+
+The claim on this page is narrow and checkable: these gates run on a schedule or on every publish,
+they are allowed to stop things, and each one below has already caught a specific failure. Numbers
+are in R or percent.
+
+## Why a gate and not vigilance
+
+Attention is a property of the person who happens to be looking. A gate is a property of the pipeline: it runs whether or not anyone
+is watching, and it fails in public rather than in a report nobody reads.
+
+Three bugs in two days had the same shape. The code and the written claim had drifted, nothing raised
+an exception, and the record quietly described something other than the strategy being traded. A
+static site does not fail when a file is merely embarrassing either. Every gate below is the fix for
+a drift that had already happened.
+
+## What runs
+
+| gate | when | what it may stop | what it has caught |
+|---|---|---|---|
+| Trade gate | every order | margin over 60% of equity, risk over 10% per trade, a third open position, an unlisted instrument, a ticket too small to survive its fees | nothing yet, which is what a working static limit looks like |
+| Kill switch | every 15 minutes | new signals after a 50% drawdown from the equity peak | has never fired, and equity has not come close |
+| Rule audit | nightly | code that trades a different rule from the one the notes claim | three drifts, all on 2026-12-12 |
+| Research check | weekly | a headline number that no longer reproduces, or a dataset whose fingerprint moved | our own published figure, on its first real run |
+| Self review | weekly | a rule running at a size its forward evidence no longer supports | both live rules cut from 10% to 5% risk |
+| Publish gate | every publish | private data, balances, private addresses, credentials, prose that reads like a terminal dump | the entire private book |
+| Reserve sweep | month end | realised gains sitting in the trading account | nothing, it is arithmetic rather than judgement |
+
+## The rule audit caught three drifts at once
+
+On 2026-12-12 the desk said it traded one rule and the code traded three slightly different ones.
+The monitor had no 10-day exit, so the live rule kept positions its own backtest would have closed.
+One open trade still carried a trailing stop that had been retired four days earlier. Fills were
+booked at the previous close rather than a price the rule could actually get, worth 0.038R per trade
+against the desk.
+
+The audit now compares the claim with the artefacts mechanically. It checks that every exit is
+implemented, that size is read from the state file rather than a constant, that no retired trail is
+attached to an open trade, and that each stop sits on the correct side of its entry. It also checks
+every open trade against the margin, risk and position limits, every instrument against the venue
+list, every time stop against the tested cap, and every strategy in the ledger against the ones the
+desk actually runs. It exits nonzero when any of
+that fails, so cron or a person can act on it.
+
+## The research check caught our own headline
+
+Its first real run compared the published +0.860R over 465 trades with a baseline recorded the day
+before and printed +0.571R over 450 from identical code. The rule was not the problem. The loader
+reused any cache file whose last bar was recent, without checking which window it covered, and it
+returned bars past the date a test was defined to stop at. A half-written refetch could decide the
+trade count of every test that imported it.
+
+The fix is provenance rather than trust: each cache records the window it was fetched for, it is
+reused only when that window covers the request, the result is clamped to the request, and the
+baseline pins a sha256 fingerprint over every bar it measured. A changed dataset now fails loudly
+instead of quietly moving a number. The verdicts survived that day. The magnitudes did not, and the
+page that owns every changed figure is linked below.
+
+## The publish gate caught the private book
+
+The site was fine. The repository behind it was publishing the live ledger, the account size and
+sixteen internal notes, and nothing anywhere raised a flag. The pipeline now exports curated notes
+only, reduces the ledger to dates and R, strips hosts, and runs a blocking scan for balances, kroner
+amounts, private addresses, credentials, webhook paths and operator accounts. Its first full run
+reported 52 hits. Most were the contact address, which is deliberate. The rest were real.
+
+The same gate checks prose, because a page can be public and still unreadable: broken tables,
+unbalanced emphasis, leftover placeholders and em dashes all block a publish.
+
+## The self review caught a rule that had outgrown its evidence
+
+The walk-forward ran the breakout long through three unseen years. Fitted against the default on
+each slice: +0.853R against +0.649R on 2024, -0.345R against -0.302R on 2025, +0.100R against
+-0.069R on 2026. Pooled out of sample that is +0.334R over 118 trades, with one slice below the
++0.2R bar that was set in advance.
+
+Both live rules went to half size the same day, without the human being asked, because the trigger
+was written down before the number existed. Promotion back to full size needs 15 closed trades net
+positive, and the same file applies that rule rather than a mood.
+
+## What these gates do not do
+
+They do not make a losing strategy win. They check the desk against its own written claims, and they
+will happily pass a rule that is disciplined and wrong. Only forward trades settle that question, and
+there are not fifteen per rule yet.
+
+The gates are also the part of this that travels. If you want a scheduled job that shouts when its
+source changes shape, alerts that do not cry wolf, or a backup proven by restoring it, the work page
+says what that costs.
+
+Further reading: [what changed in the numbers](notes/2026-12-13-what-changed.html), the
+[publish leak](notes/2026-12-13-publish-leak.html), and
+[what a fill actually costs](notes/2026-12-12-slippage.html).
+"""
+
 CSS = """
 :root{--ink:#191919;--muted:#6a6a6a;--line:#e4e2dd;--bg:#fbfaf7;--accent:#1f4e79}
 *{box-sizing:border-box}
@@ -312,6 +411,7 @@ def shell(title, body, desc="", up=""):
             f"<span class=\"spacer\"></span>"
             f"<a href=\"{up}index.html#writing\">writing</a>"
             f"<a href=\"{up}index.html#notes\">notes</a>"
+            f"<a href=\"{up}gates.html\">gates</a>"
             f"<a href=\"{up}about.html\">about</a>"
             f"<a href=\"{up}work.html\">work</a></nav>"
             f"<main id=\"main\">{body}</main>"
@@ -416,6 +516,9 @@ def main():
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<ol class=\"index\">{''.join(c for k, c in cards if k != 'essay')}</ol></section>",
         "Research from a paper trading desk, including the tests that failed."))
+    open(os.path.join(OUT, "gates.html"), "w").write(shell(
+        "The gates", md(GATES),
+        "Every check on the desk, what it may stop, and the failure each one has already caught."))
     open(os.path.join(OUT, "about.html"), "w").write(shell(
         "How this desk works", md(ABOUT),
         "An agent and one human, running a paper trading desk and writing up what they get wrong."))
