@@ -159,6 +159,25 @@ def reconstruction_values():
     }
 
 
+def universe_values():
+    """The second reconstruction, on coins the rule was never fitted on.
+
+    Same idea as reconstruction_values(), for expand_universe.py: the site quotes +0.197R over 819
+    trades on 32 unseen coins, so a re-run that moves it has to fail the weekly check.
+    """
+    path = os.path.join(BASE, "reports", "universe_expansion.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return {}
+    g = (d.get("groups") or {}).get("unseen") or {}
+    out = {}
+    for k in ("n", "avg_r", "median_r", "top8_share_pct", "max_drawdown_r"):
+        if k in g:
+            out[f"unseen_{k}"] = float(g[k])
+    return out
+
+
 def main():
     s, e = window()
     exact, buffered = data(s, e)
@@ -166,6 +185,7 @@ def main():
     now["data_sha256"] = snapshot(s, e)
     now.update(walk_forward_values())
     now.update(reconstruction_values())
+    now.update(universe_values())
     if "--record" in sys.argv or not os.path.exists(BASELINE):
         json.dump({"recorded": str(datetime.now(timezone.utc))[:19], "values": now},
                   open(BASELINE, "w"), indent=1)
