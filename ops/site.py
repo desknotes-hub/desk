@@ -413,7 +413,9 @@ main table{animation-delay:.06s}
   border-bottom:3px double var(--ink);font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;
   text-transform:uppercase;color:var(--muted)}
 .dateline span+span{border-left:1px solid var(--rule);padding-left:1.4rem}
-.front{display:grid;grid-template-columns:1.35fr .95fr;gap:0;margin:0 0 1.6rem;align-items:start}
+.front{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.95fr);gap:0;margin:0 0 1.6rem;align-items:start}
+.front>*{min-width:0}
+.preview{overflow-x:auto}
 .front .lead{padding:1.6rem 2rem 1.2rem 0}
 .front .side{padding:1.6rem 0 1.2rem 2rem;border-left:1px solid var(--ink)}
 .front h1{font-size:clamp(1.9rem,3.1vw,2.75rem);line-height:1.06;letter-spacing:-.025em;max-width:26rem;
@@ -427,7 +429,8 @@ main table{animation-delay:.06s}
   border-bottom:1px solid var(--ink);padding:.55rem 0;margin:0 0 1.4rem;font-family:var(--mono);
   font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .ticker b{color:var(--ink);font-weight:600;letter-spacing:0}
-.columns{display:grid;grid-template-columns:1fr 1fr;gap:0 2.2rem;margin-top:1.2rem}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.2rem;margin-top:1.2rem}
+.columns>*{min-width:0}
 .columns>section:last-child{border-left:1px solid var(--ink);padding-left:2.2rem}
 .columns h2{margin-top:0}
 .columns .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0}
