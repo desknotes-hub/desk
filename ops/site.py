@@ -497,7 +497,11 @@ main table{animation-delay:.05s}
 .ticker b{color:var(--ink);font-weight:600;letter-spacing:0}
 section>h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);border-bottom:0;
   font-size:1rem;letter-spacing:.2em;text-transform:uppercase;max-width:none}
-.essays3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.9rem;margin-top:.1rem}
+.essays3{display:grid;gap:0 1.9rem;margin-top:.1rem}
+.essays3.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* four essays in a three-column band left the fourth alone under a stray divider, so four gets two
+   columns and two wider rows instead of one orphan */
+.essays3.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .essays3>*{min-width:0}
 .essays3 .row>*,.notes2 .row>*{min-width:0;overflow-wrap:break-word}
 .essays3 .row{grid-template-columns:1fr;gap:.05rem;padding:.75rem 1rem .9rem 0;border-bottom:0;
@@ -505,7 +509,9 @@ section>h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);bo
 .essays3 .row time{order:2;margin-top:.3rem}
 .essays3 .row .t{font-size:1.05rem}
 .essays3 .row p{font-size:.9rem;max-width:none}
-.essays3>a.row+a.row{border-left:1px solid var(--rule);padding-left:2.9rem;margin-left:-1.9rem}
+.essays3.cols3>*:nth-child(3n+2),.essays3.cols3>*:nth-child(3n),
+.essays3.cols2>*:nth-child(even){border-left:1px solid var(--rule);padding-left:2.9rem;
+  margin-left:-1.9rem}
 .notes2{column-count:2;column-gap:2.6rem;column-rule:1px solid var(--rule);margin-top:.1rem}
 .notes2 .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0;break-inside:avoid}
 .notes2 .row time{order:2;margin-top:.2rem}
@@ -546,8 +552,8 @@ body>footer p{margin:.25rem 0}
   .front{grid-template-columns:1fr}
   .front .lead{padding:1.2rem 0 .6rem}
   .front .side{padding:0 0 1rem;border-left:0;border-top:1px solid var(--ink);margin-top:.6rem}
-  .essays3{grid-template-columns:1fr}
-  .essays3>a.row+a.row{border-left:0;padding-left:0;margin-left:0}
+  .essays3.cols3,.essays3.cols2{grid-template-columns:1fr}
+  .essays3>*{border-left:0;padding-left:0;margin-left:0}
   .notes2{column-count:1}
 }
 
@@ -1194,7 +1200,9 @@ def main():
     latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
-    essays = ''.join(c for k, c in cards if k == 'essay')
+    essays_list = [c for k, c in cards if k == 'essay']
+    essays = ''.join(essays_list)
+    ecols = "cols2" if len(essays_list) == 4 else "cols3"
     labs = ''.join(c for k, c in cards if k != 'essay')
     open(os.path.join(OUT, "index.html"), "w").write(shell(
         "desk notes: a paper trading desk that publishes its failures",
@@ -1224,7 +1232,7 @@ def main():
         "<span><b>$99</b> job audit</span>"
         "</div>"
         f"<section id=\"writing\"><h2>Essays</h2>"
-        f"<div class=\"essays3\">{essays}</div></section>"
+        f"<div class=\"essays3 {ecols}\">{essays}</div></section>"
         f"{pullquote()}"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<p class=\"dept-note\">Short, dated, and mostly about something that was wrong.</p>"
