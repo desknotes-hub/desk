@@ -1122,7 +1122,17 @@ def desk_line():
     # 3. the money, and the size it runs at
     eq, start = d.get("equity"), d.get("start_equity")
     money = ""
-    if eq and start:
+    rb = d.get("rebase") or {}
+    if rb and not rb.get("closed_since") and eq and start and abs(eq / start - 1) > 0.5:
+        # the book was re-based onto a virtual notional, so a kroner percentage across that date
+        # would compare two different accounts. Say the true thing instead.
+        money = (f"The book was re-based on "
+                 f"{date.fromisoformat(rb['date']).strftime('%-d %B')} onto a virtual notional, and "
+                 f"nothing has closed on it since, so the record still reads in R")
+        if (d.get("verdict") or "").upper() == "FAIL":
+            money += ", and both live rules still run at half size because the out-of-sample test fails"
+        money += "."
+    elif eq and start:
         move = (eq / start - 1) * 100
         money = (f"Equity is {abs(move):.1f}% {'above' if move >= 0 else 'below'} where the desk "
                  f"started")
@@ -1203,7 +1213,7 @@ def preview_sheet(limit=4):
             "<table class=\"mini\"><thead><tr><th class=\"x\"></th><th>instrument</th>"
             "<th>close</th><th>rule state</th><th>trigger</th></tr></thead>"
             f"<tbody>{''.join(rows)}</tbody></table>"
-            f"<p class=\"muted\"><a href=\"state.html\">all five, with the 60-day price line"
+            f"<p class=\"muted\"><a href=\"state.html\">all {d.get('n', 5)}, with the 60-day price line"
             f"</a></p></div>")
 
 N_TRADES, N_GATES = 0, 0
