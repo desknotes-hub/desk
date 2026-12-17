@@ -101,3 +101,22 @@ both windows, again: the filter moves the frequency of losers, not the size of t
    the live rules, and put its state on the state page beside the other two.
 2. Re-run this same test on the 2021 year, which every headline excludes, as a second holdout.
 3. If both survive, that is the first new rule in a month that was not fitted into existence.
+
+## The sleeve exists, so this stops being an argument
+
+Same night, the measurement was built rather than proposed. `rules.py` now appends one line per
+instrument per day to `reports/signal_log.jsonl`: close, 20-day high and low, the expansion figure,
+whether the coin and the market are above their 200-day averages, and whether either rule fired. The
+log is idempotent, so a re-run cannot double-count a day, and it records the signals the gate refuses,
+which are exactly the ones that never became evidence before. `sleeve_resolve.py` then resolves every
+logged long signal to an R with the reconstruction's own exits (10% stop on the low, exit on a close
+below the prior 10-day low, 60-day cap, 18 bps of round-trip cost in R) and splits the results at the
+1.879x threshold that `entry_range.py` chose on 2022-2024 alone.
+
+It places no orders and touches no ledger: a shadow sleeve, resolved from bars. The first scan logged
+five signals for 2026-12-17, none of them a breakout, all five of them below their own 200-day averages.
+
+The sleeves then read on one line each in `reports/sleeve.json`: all signals, quiet, expanded. In four
+weeks that file either says the expanded half is better forward, or it says the split was a property of
+the reconstruction and the honest response is to drop it. Both are useful, which is the point of
+writing the log before the answer exists.

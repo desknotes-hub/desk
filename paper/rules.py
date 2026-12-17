@@ -28,6 +28,7 @@ FX_BPS = 9
 STOP_PCT = 10.0
 RISK_LONG = 5.0      # fallback only: self_review.py owns the live size in risk_state.json
 RISK_STATE = os.path.join(BASE, "risk_state.json")
+SIGNAL_LOG = os.path.join(BASE, "reports", "signal_log.jsonl")   # every signal, fired or refused
 LOOKBACK = 20
 TIME_STOP = 60
 COINS = {"BTCUSDT": "BTC-PERP", "ETHUSDT": "ETH-PERP", "SOLUSDT": "SOL-PERP",
@@ -45,6 +46,42 @@ def kl(sym):
 
 def closes(kls):
     return [float(x[4]) for x in kls]
+
+
+def expansion(kls):
+    """Signal-bar range as a multiple of the mean range of the twenty bars before it.
+
+    Measured in entry_range.py on 1 209 reconstructed trades: breakouts on an ordinary day average
+    -0.12R, breakouts on an expanded day +0.579R, and the split holds out of sample on 2025-2026 and
+    on 2021. Logged here so the desk can accrue its own forward sample instead of arguing about it.
+    """
+    if len(kls) < 22:
+        return None
+    hi, lo, close = float(kls[-1][2]), float(kls[-1][3]), float(kls[-1][4])
+    if close <= 0:
+        return None
+    rng = (hi - lo) / close * 100
+    prior = [(float(b[2]) - float(b[3])) / float(b[4]) * 100 for b in kls[-21:-1]]
+    base = sum(prior) / len(prior)
+    return round(rng / base, 3) if base > 0 else None
+
+
+def log_signal(row):
+    """Append one line per instrument per day. Idempotent: a re-run does not double-log."""
+    try:
+        if os.path.exists(SIGNAL_LOG):
+            with open(SIGNAL_LOG) as f:
+                for line in f:
+                    try:
+                        d = json.loads(line)
+                    except Exception:
+                        continue
+                    if d.get("date") == row["date"] and d.get("sym") == row["sym"]:
+                        return
+        with open(SIGNAL_LOG, "a") as f:
+            f.write(json.dumps(row) + "\n")
+    except Exception as e:
+        print(f"signal log skipped ({e})")
 
 
 def below200(kls):
@@ -151,6 +188,10 @@ def main():
 
         sig_long = sig_px > hi20
         sig_short = (own_below is False) and mkt_below and (sig_px < lo20)
+
+        log_signal({"date": str(date.today()), "sym": sym, "inst": inst, "close": sig_px, "px": px,
+                    "hi20": hi20, "lo20": lo20, "expansion": expansion(k), "own_below": own_below,
+                    "btc_below": mkt_below, "sig_long": bool(sig_long), "sig_short": bool(sig_short)})
 
         risk_long = risk_for("breakout-long", RISK_LONG)
         if sig_long and (inst, "breakout-long") not in held and risk_long > 0:
