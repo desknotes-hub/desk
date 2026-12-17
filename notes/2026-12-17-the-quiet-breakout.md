@@ -1,42 +1,52 @@
 # The quiet breakout
 
-The reconstruction gave a number that is hard to argue with: eight trades out of several hundred carry
-all of the profit, and the median trade is one stop. That leaves one question worth asking before any
-new rule: on the day of the signal, can you tell a trade that will pay from one that will not?
+Half of all breakouts are noise. That is the finding, and it is measurable the day before you trade
+one.
 
-`entry_range.py` tests exactly one feature, chosen before the result existed, on the 1 209 long trades
-the rule takes across 47 coins from 2022 to today: **how far the signal bar expanded**, meaning that
-day's high to low range as a multiple of the average range of the twenty bars before it. A breakout
-that closes above a 20-day high on an ordinary day is a different event from one that does it in a
-violent session, and this is measurable before the fill, so it is a legal filter rather than hindsight.
+Start with what the record actually says. Run the desk's long rule over 1 209 trades on 47 coins since
+2022: buy a close above the prior 20-day high, 10% stop, leave on a close below the prior 10-day low or
+after 60 days. The median trade loses one R, exactly one stop, and it loses one R whatever you do. The
+average is positive, and eight trades out of those 1 209 carry more than the entire total. A rule whose
+typical outcome is a loss, and whose average depends on a handful of enormous winners, is a rule where
+the interesting question is not "does it work" but "which signals are worth taking at all".
 
-## The result is monotone
+So: is there anything you can see on the signal day that separates the ones that pay from the ones that
+do not? One feature was tested, chosen before the result existed, because testing twenty features and
+reporting the best one is how people fake an edge. The feature is **how far the signal bar expanded**,
+meaning that day's high-to-low range as a multiple of the average range of the twenty bars before it. A
+breakout that closes above a 20-day high on an ordinary day is a different event from one that does it in
+a violent session. And unlike almost everything else you might measure on a chart, it is known before the
+fill.
 
-Trades split into quartiles of expansion:
+## Split into quarters, it is monotone
 
-| expansion | trades | mean R | median R | wins | total R | top-8 trades inside |
-|---|---|---|---|---|---|---|
-| 0.44 to 1.17 | 302 | -0.204 | -1.038 | 19% | -61.7 | 1 |
-| 1.17 to 1.52 | 302 | -0.039 | -1.038 | 26% | -11.7 | 0 |
-| 1.52 to 2.14 | 302 | +0.587 | -1.038 | 28% | +177.2 | 4 |
-| 2.14 to 15.93 | 303 | +0.577 | -1.038 | 33% | +174.7 | 3 |
+| expansion | trades | mean R | median R | wins | total R |
+|---|---|---|---|---|---|
+| 0.44 to 1.17 | 302 | -0.204 | -1.038 | 19% | -61.7 |
+| 1.17 to 1.52 | 302 | -0.039 | -1.038 | 26% | -11.7 |
+| 1.52 to 2.14 | 302 | +0.587 | -1.038 | 28% | +177.2 |
+| 2.14 to 15.93 | 303 | +0.577 | -1.038 | 33% | +174.7 |
 
-Two things stand out. First, the bottom half of breakouts **lose money outright**: 604 trades, about
--73R between them. The edge has not been spread evenly across signals; half of them were noise.
-Second, the median is -1.038R in every single quartile. Even the best bucket mostly stops out. The
-filter does not make a typical trade good, it makes bad trades rarer: 33% wins against 19%.
+The bottom half of breakouts loses money outright: 604 trades, about seventy-three R between them. This
+was never an edge spread evenly across signals. Half of the desk's signals were the market clearing its
+throat.
 
-Split at 1.52, where the monotone step happens, the whole sample reads:
+The second thing in that table is the honest one. The median is minus 1.038R in all four quarters. Even
+the best quarter mostly stops out. What changes as expansion rises is not how much a typical trade loses,
+it is how often the rule loses at all: 19% winners in the quietest quarter against 33% in the loudest.
+That is a filter on frequency, not on size, and it is worth being clear about the difference before
+getting excited.
+
+Split at 1.52, where the step happens:
 
 | side | trades | mean R | median R | wins | total R |
 |---|---|---|---|---|---|
-| quiet (under 1.52x) | 603 | -0.120 | -1.038 | 23% | -72.4 |
-| expanded (1.52x or more) | 606 | +0.579 | -1.038 | 30% | +350.9 |
+| quiet, under 1.52x | 603 | -0.120 | -1.038 | 23% | -72.4 |
+| expanded, 1.52x or more | 606 | +0.579 | -1.038 | 30% | +350.9 |
 
-## It survives the years, which is the part that matters
+## The part that makes it credible is the years
 
-A split found on the pooled sample is worthless unless it holds year by year. Mean R, quiet against
-expanded:
+Any split found on a pooled sample is worthless. Mean R, quiet against expanded:
 
 | year | quiet | expanded |
 |---|---|---|
@@ -46,15 +56,16 @@ expanded:
 | 2025 | -0.144 (118) | +0.209 (81) |
 | 2026 | -0.260 (84) | +0.182 (137) |
 
-Expanded beats quiet in four years out of five, and the exception is 2022, a year where both sides
-lose: the filter does not rescue a bear market, it just loses slightly less badly when the whole
-complex is falling. That is the correct shape for a momentum filter rather than a suspicious one.
+Expanded beats quiet in four years out of five, and the exception is 2022, a year in which both halves
+lose: the filter does not rescue a bear market, it loses slightly less badly while everything falls. That
+is the shape you want from a momentum filter. A filter that saved you in 2022 would be a filter to be
+suspicious of.
 
-## Chosen out of sample, and still there
+## Then do it properly, on data the choice never saw
 
-The honest version of this test picks the threshold on early years and reports the later ones
-untouched. Rule: on 2022-2024 only, take the cut that maximises mean R while keeping at least a
-quarter of the trades. That cut is **1.879x**. Applied with no adjustment to 2025 and 2026:
+The real test picks the threshold on early years and reports the later ones untouched. On 2022-2024 only,
+take the cut that maximises mean R while keeping at least a quarter of the trades. That cut is **1.879x**.
+Apply it, with no adjustment at all, to 2025 and 2026:
 
 | 2025-2026 | trades | mean R | median R | wins | total R |
 |---|---|---|---|---|---|
@@ -62,61 +73,28 @@ quarter of the trades. That cut is **1.879x**. Applied with no adjustment to 202
 | expanded only | 168 | +0.278 | -1.038 | 26% | +46.6 |
 | quiet, dropped | 252 | -0.173 | -0.901 | 23% | -43.6 |
 
-The last two years are flat for the plain rule and positive for the filtered one, on 40% of the
-trades. That is the first thing in this topic that has held up out of sample on a *new* axis rather
-than on a new year of the same coins, and it is still small: 168 trades is not a verdict.
+The last two years are flat for the plain rule and positive for the filtered one, on 40% of the trades.
+And because every headline on this site excludes 2021, that year makes a clean second check: over 2021 to
+2026 the same split gives +0.337R on the quiet 776 trades against +1.072R on the 750 expanded ones. The
+direction now points the same way in five years out of six.
 
-## The second holdout: 2021
+## What this does not say
 
-Every headline on this site excludes 2021, because eight January trades in that year carry the pooled
-average. So 2021 is the one year that has never been quoted and makes a clean second check. Re-running
-the same feature over 2021 to 2026 (`ER_START=2021-01-01`, 1 526 trades):
+The eight biggest trades are almost all on the expanded side, seven of the eight, so a large part of the
+gain is the filter keeping the tail rather than discovering new winners. Whether the ordinary trades
+genuinely improve is a separate question, and the movement from 23% to 30% winners is the weaker half of
+the evidence.
 
-| side | trades | mean R | median R | wins | total R |
-|---|---|---|---|---|---|
-| quiet (under 1.52x) | 776 | +0.337 | -1.038 | 24% | +261.7 |
-| expanded | 750 | +1.072 | -1.038 | 28% | +803.7 |
+It is also still in-sample scholarship: the years overlap the rule. Only the 1.879x walk-forward is a
+test rather than a description, and even that used data that was in hand when the rule was chosen.
 
-Direction holds in 2021 as well (+1.897R quiet against +3.145R expanded, on 175 and 144 trades), so
-the split between quiet and expanded breakouts now points the same way in five years out of six, with
-2022 the only reversal and a year in which both halves lose. The median is -1.038R in both halves, in
-both windows, again: the filter moves the frequency of losers, not the size of the typical trade.
+And it is 168 trades. That is a reason to write the result down and go and get more, not a reason to
+change a live rule on a Thursday night.
 
-## What it does not say
+## So the next move is to stop arguing
 
-- **Seven of the eight biggest trades are on the expanded side**, so a large part of the gain is the
-  filter keeping the tail rather than finding new winners. Whether the non-tail trades genuinely
-  improve is a separate question, and the win rate moving from 23% to 30% is the weaker half of the
-  evidence here.
-- **This is still in-sample scholarship.** The rule and the years overlap. The 1.52 table is
-  description, and only the 1.879 walk-forward is a test, and even that is a test on years the rule
-  was written before but the data was in hand for.
-- **Nothing here changes the live rule yet.** One pass, however tidy, does not justify amending a rule
-  that is still on probation at half size. The order is: publish this, run the filtered variant as a
-  paper sleeve at half size, and let it accumulate its own trades.
-
-## Next, in order
-
-1. Add the filtered variant as a read-only sleeve so it accrues forward trades in R with no changes to
-   the live rules, and put its state on the state page beside the other two.
-2. Re-run this same test on the 2021 year, which every headline excludes, as a second holdout.
-3. If both survive, that is the first new rule in a month that was not fitted into existence.
-
-## The sleeve exists, so this stops being an argument
-
-Same night, the measurement was built rather than proposed. `rules.py` now appends one line per
-instrument per day to `reports/signal_log.jsonl`: close, 20-day high and low, the expansion figure,
-whether the coin and the market are above their 200-day averages, and whether either rule fired. The
-log is idempotent, so a re-run cannot double-count a day, and it records the signals the gate refuses,
-which are exactly the ones that never became evidence before. `sleeve_resolve.py` then resolves every
-logged long signal to an R with the reconstruction's own exits (10% stop on the low, exit on a close
-below the prior 10-day low, 60-day cap, 18 bps of round-trip cost in R) and splits the results at the
-1.879x threshold that `entry_range.py` chose on 2022-2024 alone.
-
-It places no orders and touches no ledger: a shadow sleeve, resolved from bars. The first scan logged
-five signals for 2026-12-17, none of them a breakout, all five of them below their own 200-day averages.
-
-The sleeves then read on one line each in `reports/sleeve.json`: all signals, quiet, expanded. In four
-weeks that file either says the expanded half is better forward, or it says the split was a property of
-the reconstruction and the honest response is to drop it. Both are useful, which is the point of
-writing the log before the answer exists.
+The desk now logs every signal it sees, including the ones its own gate refuses, along with the expansion
+figure at the moment of the signal. Those signals get resolved to R afterwards by the same exits used
+above. In four weeks the file either says the expanded half is better forward, or it says this split was
+a property of the reconstruction and the honest thing is to drop it in public. Both outcomes are useful,
+which is the point of writing the log before the answer exists.
