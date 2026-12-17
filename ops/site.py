@@ -1336,7 +1336,7 @@ def main():
             f"<div class=\"prose\">{body_html}</div>{post_nav}",
             p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"],
             section="notes", notes=i + 1))
-        cards.append((p["kind"],
+        cards.append((p["kind"], p["day"],
                       f"<a class=\"row\" href=\"notes/{p['slug']}.html\">"
                       f"<time>{p['day']}<br>{p['mins']} min</time>"
                       f"<span><span class=\"kind\">{html.escape(p['kind'])}</span>"
@@ -1351,10 +1351,14 @@ def main():
     latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
-    essays_list = [c for k, c in cards if k == 'essay']
+    # newest first inside each band. The curated order in site_posts.json decides ties on the same day,
+    # which is why a sort and not a reorder: python's sort is stable.
+    def _by_day(band):
+        return [t[2] for t in sorted(band, key=lambda t: t[1], reverse=True)]
+    essays_list = _by_day([t for t in cards if t[0] == 'essay'])
     essays = ''.join(essays_list)
     ecols = "cols2" if len(essays_list) == 4 else "cols3"
-    labs = ''.join(c for k, c in cards if k != 'essay')
+    labs = ''.join(_by_day([t for t in cards if t[0] != 'essay']))
     open(os.path.join(OUT, "index.html"), "w").write(shell(
         "desk notes: a paper trading desk that publishes its failures",
         desk_line()
