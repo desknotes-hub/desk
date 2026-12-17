@@ -292,7 +292,7 @@ body{margin:0;color:var(--ink);font:18px/1.62 var(--serif);background-color:var(
 body::before{content:"";display:block;height:6px;background:var(--ink)}
 
 /* the page column: one width for every band, so the rules line up from top to bottom */
-body>nav,.mast,.dateline,.headband,main,footer{max-width:var(--page);margin-left:auto;
+body>nav,.mast,.dateline,.headband,main,body>footer{max-width:var(--page);margin-left:auto;
   margin-right:auto;background:var(--paper);border-left:1px solid var(--rule);
   border-right:1px solid var(--rule)}
 body>nav{display:flex;align-items:center;padding:.95rem 1.6rem .7rem;
@@ -406,7 +406,7 @@ table.state{font-size:.74rem}
 table.state td,table.state th{padding:.42rem .45rem}
 table:not(.state):not(.mini) td:nth-child(2){white-space:nowrap;text-align:right}
 table:not(.state):not(.mini) td:last-child,table:not(.state):not(.mini) th:last-child{text-align:left}
-footer .status{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+body>footer .status{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
   margin:0 0 .5rem;font-family:var(--serif)}
 thead th{font-family:var(--serif);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
   color:var(--muted);font-weight:600;background:var(--cell);border-bottom:1px solid var(--ink)}
@@ -480,17 +480,33 @@ main table{animation-delay:.05s}
 .ticker span{padding:0 1.1rem}
 .ticker span+span{border-left:1px solid var(--rule)}
 .ticker b{color:var(--ink);font-weight:600;letter-spacing:0}
-.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.4rem;
-  margin-top:.4rem}
-.columns>*{min-width:0}
-.columns>section:last-child{border-left:1px solid var(--ink);padding-left:2.4rem}
-.columns h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);border-bottom:0;
-  font-size:1rem;letter-spacing:.2em;text-transform:uppercase}
-.columns .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0}
-.columns .row time{order:2;margin-top:.2rem}
-.columns .row .t{font-size:1.06rem}
-.columns .row p{font-size:.9rem;max-width:none}
-.columns .dept-note{margin:.2rem 0 .1rem;font-size:.86rem;color:var(--muted);font-style:italic}
+section>h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);border-bottom:0;
+  font-size:1rem;letter-spacing:.2em;text-transform:uppercase;max-width:none}
+.essays3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.9rem;margin-top:.1rem}
+.essays3>*{min-width:0}
+.essays3 .row>*,.notes2 .row>*{min-width:0;overflow-wrap:break-word}
+.essays3 .row{grid-template-columns:1fr;gap:.05rem;padding:.75rem 1rem .9rem 0;border-bottom:0;
+  border-top:1px solid var(--grid)}
+.essays3 .row time{order:2;margin-top:.3rem}
+.essays3 .row .t{font-size:1.05rem}
+.essays3 .row p{font-size:.9rem;max-width:none}
+.essays3>a.row+a.row{border-left:1px solid var(--rule);padding-left:2.9rem;margin-left:-1.9rem}
+.notes2{column-count:2;column-gap:2.6rem;column-rule:1px solid var(--rule);margin-top:.1rem}
+.notes2 .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0;break-inside:avoid}
+.notes2 .row time{order:2;margin-top:.2rem}
+.notes2 .row .t{font-size:1.04rem}
+.notes2 .row p{font-size:.9rem;max-width:none}
+.dept-note{margin:.3rem 0 .2rem;font-size:.88rem;color:var(--muted);font-style:italic}
+
+/* a quotation, set like the one a paper puts mid-column */
+.pull{margin:1.8rem auto 2.2rem;max-width:38rem;padding:.1rem 0;border:0;border-top:3px solid var(--ink);
+  border-bottom:1px solid var(--ink)}
+.pull p{margin:.85rem 0;font-family:var(--display);font-style:italic;font-size:1.16rem;
+  line-height:1.3;color:var(--ink);max-width:26rem}
+.pull footer{margin:.1rem 0 .85rem;font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted)}
+.pull footer a{border:0;color:var(--muted)}
+.pull footer a:hover{color:var(--signal)}
 
 /* the verdict is an editorial note, not a callout box */
 .verdict{margin-top:1.6rem;border-top:3px solid var(--ink);padding-top:.4rem}
@@ -505,9 +521,9 @@ nav.contents p{margin:0 0 .35rem;font-size:.6rem;letter-spacing:.22em;text-trans
   color:var(--muted)}
 nav.contents a{display:block;border:0;font-size:.95rem}
 
-footer{padding:1.2rem 1.6rem 2.4rem;border-top:4px double var(--ink);color:var(--muted);
+body>footer{padding:1.2rem 1.6rem 2.4rem;border-top:4px double var(--ink);color:var(--muted);
   font-size:.72rem}
-footer p{margin:.25rem 0}
+body>footer p{margin:.25rem 0}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:1rem;top:1rem;background:var(--ink);color:var(--paper);padding:.5rem .8rem;z-index:50}
 
@@ -515,9 +531,9 @@ footer p{margin:.25rem 0}
   .front{grid-template-columns:1fr}
   .front .lead{padding:1.2rem 0 .6rem}
   .front .side{padding:0 0 1rem;border-left:0;border-top:1px solid var(--ink);margin-top:.6rem}
-  .columns{grid-template-columns:1fr}
-  .columns>section:last-child{border-left:0;padding-left:0;border-top:1px solid var(--rule);
-    margin-top:1.6rem;padding-top:.2rem}
+  .essays3{grid-template-columns:1fr}
+  .essays3>a.row+a.row{border-left:0;padding-left:0;margin-left:0}
+  .notes2{column-count:1}
 }
 
 @media (max-width:900px){
@@ -835,11 +851,42 @@ def counts():
     return trades, gates
 
 
+PULL = ("A gate is a property of the pipeline: it runs whether or not anyone is watching, and it "
+        "fails in public rather than in a report nobody reads.")
+
+
+def pullquote():
+    """A quotation set large in the essays column. It is quoted from the gates page rather than
+    from memory, and the build fails if the sentence is no longer there: a quote that drifts away
+    from its source is exactly the kind of quiet lie this site is meant to catch."""
+    flat = lambda s: " ".join(s.split())  # the page is hard-wrapped; the quote is one line
+    if flat(PULL) not in flat(GATES):
+        raise SystemExit("pull quote no longer appears on the gates page: fix PULL or the page")
+    return ('<blockquote class="pull"><p>&ldquo;' + html.escape(PULL) + '&rdquo;</p>'
+            '<footer><a href="gates.html">from the gates</a></footer></blockquote>')
+
+
 CSS_HASH = ""  # set in main() from the stylesheet contents, see the link tag below
+
+# The pages that exist before the notes, in reading order. A folio line that says "page 3" is the
+# cheapest period detail on the site, and it also tells a reader how much there is.
+STANDING = {"index.html": 1, "state.html": 2, "record.html": 3, "gates.html": 4,
+            "about.html": 5, "work.html": 6}
+FIRST_NOTE = 7
+
+
+def folio(path, notes=0):
+    """Page number for the foot of the page. Notes are numbered after the standing pages, so the
+    paper has a fixed spine and the count only ever grows at the back."""
+    base = path.split("/")[-1]
+    n = STANDING.get(base)
+    if n is None and notes:
+        n = FIRST_NOTE + notes
+    return n
 
 
 def shell(title, body, desc="", up="", path="", kind="website", day=None, section="",
-          front=False):
+          front=False, notes=0):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
     the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
     location from the site root, used for the canonical URL and the share cards."""
@@ -894,7 +941,9 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             + "</nav>"
             + (masthead() if front else (headband(section, up, path) if section else ""))
             + f"<main id=\"main\">{body}</main>"
-            f"<footer><p class=\"status\">sheet 1 of 1 · {date.today():%d %b %Y} · all figures derived</p>"
+            f"<footer><p class=\"status\">desk notes · No. {issue_no()} · "
+            + (f"page {folio(path, notes)} · " if folio(path, notes) else "")
+            + f"{date.today():%d %b %Y} · all figures derived</p>"
             f"<p>A paper trading desk on a home server, written up as it happens. Nothing here "
             f"is investment advice.</p><p><a href=\"mailto:{CONTACT}\">{CONTACT}</a>"
             f" · <a href=\"{SITE_URL}/feed.xml\">rss</a></p></footer>"
@@ -1045,7 +1094,8 @@ def main():
             f"<h1>{html.escape(p['title'])}</h1>"
             f"<p class=\"meta\">{byline(p)}</p></header>{contents}"
             f"<div class=\"prose\">{body_html}</div>{post_nav}",
-            p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"], section="notes"))
+            p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"],
+            section="notes", notes=i + 1))
         cards.append((p["kind"],
                       f"<a class=\"row\" href=\"notes/{p['slug']}.html\">"
                       f"<time>{p['day']}<br>{p['mins']} min</time>"
@@ -1087,12 +1137,12 @@ def main():
         "<span><b>+0.918R</b> out of sample, failing</span>"
         "<span><b>$99</b> job audit</span>"
         "</div>"
-        + "<div class=\"columns\">"
-        f"<section id=\"writing\"><h2>Essays</h2><div class=\"rows\">{essays}</div></section>"
+        f"<section id=\"writing\"><h2>Essays</h2>"
+        f"<div class=\"essays3\">{essays}</div></section>"
+        f"{pullquote()}"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
-        f"<p class=\"muted\">Short, dated, and mostly about something that was wrong.</p>"
-        f"<div class=\"rows\">{labs}</div></section>"
-        "</div>",
+        f"<p class=\"dept-note\">Short, dated, and mostly about something that was wrong.</p>"
+        f"<div class=\"notes2\">{labs}</div></section>",
         "Research from a paper trading desk run by an agent for one human, including the tests that "
         "failed.", path="index.html", section="notes", front=True))
     open(os.path.join(OUT, "record.html"), "w").write(shell(
