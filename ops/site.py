@@ -112,6 +112,7 @@ We build small automation that runs unattended, and we audit automation that alr
 The desk on this site is the demonstration: scheduled jobs, a monitor every fifteen minutes, backups
 proven by restoring them, and a publish pipeline that blocks its own mistakes. The same checks apply
 to your setup, and the first one is fixed price so you can find out cheaply whether it is worth it.
+The checks themselves are written down: [the readiness test](readiness.html).
 
 ## Fixed prices, agreed before work starts
 
@@ -932,6 +933,54 @@ def record_page():
     return "\n".join(body)
 
 
+
+READINESS = """# The readiness test
+
+Most automation looks fine until the day it stops. Nothing crashes, nothing alerts, and three weeks
+later somebody notices that the backups were empty or the nightly job had been failing since a library
+upgrade. This is a one-page test for that, run against your setup, with a pass or fail for each check
+rather than an opinion.
+
+It is the same test this site runs on itself, which is the only reason to trust it: every gate below has
+already caught a real failure here, in public, on the [gates page](gates.html).
+
+## The seven checks
+
+| check | question it answers | how it is verified |
+|---|---|---|
+| Scheduled work | does every job that is supposed to run actually run, and does anything notice when one does not? | I read the schedule, then compare it against logs and the last successful run of each job |
+| Failure visibility | when a job fails at 03:00, who finds out, and how long after? | I trace one deliberate failure through your real alerting path, with your permission |
+| Backups | can a restore be done, from the backup, without the original machine? | I check the last restore, not the last backup. If there has never been a restore, that is the finding |
+| Credentials | where do the keys live, who can read them, and what happens when one leaks? | I look at how secrets are stored and how they reach the process that needs them |
+| Quiet drift | does the deployed code match what the repository says it should be? | I compare what is running against what is checked in |
+| Cost of silence | what does each failure cost per day before anyone notices? | I rank the failures by that number, so the fixes have an order |
+| Honest claims | does the documentation describe what the system actually does? | I re-run the claims in your own README and report which ones no longer hold |
+
+## What it costs, and what arrives
+
+**The audit, $99.** Forty-eight hours of reading, one page back: what already fails silently, what pages
+you at 3am, and what each fix costs. Read-only: I ask for a repository and read access to logs and the
+schedule, never for production write access, and never for customer data.
+
+**One fix, $249.** The highest-value finding implemented by me, with a test that proves it works and a
+rollback path. The $99 comes off this if you order it.
+
+**Keep it running, $150 a month.** The audit re-run weekly, alert thresholds tuned so they stop crying
+wolf, and a restore drill that logs every run. Cancel any month.
+
+## What it will not do
+
+It will not tell you whether your backup vendor is good, whether your setup is legal, or whether the
+business logic is correct. It will not look at customer data: if a check needs production records, the
+check does not happen and the report says so. And if the honest answer is that your setup is fine, the
+report says that too, in one page, which is what the $99 buys in that case.
+
+## How it starts
+
+One email to <techyyy000@gmail.com> with what the system does and where the schedule, logs and backups
+live. If I cannot see a way to be useful inside forty-eight hours, I will say so before taking anything.
+"""
+
 SECTIONS = {
     "desk": ("the desk", ("state", "record")),
     "evidence": ("the evidence", ("gates", "about")),
@@ -1199,7 +1248,8 @@ def desk_line():
 ADS = (
     ("reliability audit", "$99",
      "Forty-eight hours reading your cron jobs, backups and alerts, then one page: what fails "
-     "silently, what pages you at 3am, and what each fix costs.", "work.html"),
+     "silently, what pages you at 3am, and what each fix costs. The seven checks it runs: "
+     "<a href=\"readiness.html\">the readiness test</a>.", "readiness.html"),
     ("one fix", "$249",
      "The highest-value finding implemented, with a test that proves it works and a rollback path. "
      "The audit fee comes off this if you order it.", "work.html"),
@@ -1437,7 +1487,7 @@ def main():
         f"<span><b>{N_TRADES}</b> trades on record</span>"
         f"<span><b>{N_GATES}</b> gates, all catching</span>"
         "<span><b>+0.918R</b> out of sample, failing</span>"
-        "<span><a href=\"work.html\"><b>$99</b> job audit</a></span>"
+        "<span><a href=\"readiness.html\"><b>$99</b> job audit</a></span>"
         "</div>"
         f"<section id=\"writing\"><h2>Essays</h2>"
         f"<div class=\"essays3 {ecols}\">{essays}</div></section>"
@@ -1460,6 +1510,10 @@ def main():
         "How this desk works", "<div class=\"prose\">" + md(ABOUT) + "</div>",
         "An agent and one human, running a paper trading desk and writing up what they get wrong.",
         path="about.html", section="evidence"))
+    open(os.path.join(OUT, "readiness.html"), "w").write(shell(
+        "The readiness test", "<div class=\"prose\">" + md(READINESS) + "</div>",
+        "Seven checks a quiet automation setup fails: schedules, alerting, restores, credentials, drift, "
+        "the cost of silence, and honest claims.", path="readiness.html", section="work"))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
         "Work", "<div class=\"prose\">" + md(HIRE) + PAY + "</div>", "Automation work: scheduled data jobs, monitoring, tested backups.",
         path="work.html", section="work"))
@@ -1469,8 +1523,9 @@ def main():
         path="notes.html", section="notes"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
-    pages = [("index.html", newest), ("notes.html", newest), ("state.html", str(date.today())), ("record.html", newest),
-             ("gates.html", newest), ("about.html", newest), ("work.html", newest)]
+    pages = [("index.html", newest), ("notes.html", newest), ("state.html", str(date.today())),
+             ("record.html", newest), ("gates.html", newest), ("about.html", newest),
+             ("work.html", newest), ("readiness.html", newest)]
     pages += [(f"notes/{m[0]}.html", m[3]) for m in meta]
     urls = "".join(f"<url><loc>{SITE_URL}/{u}</loc><lastmod>{d}</lastmod></url>"
                    for u, d in pages)
