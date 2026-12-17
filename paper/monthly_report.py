@@ -83,7 +83,7 @@ def main():
         peak = max(num(h["equity_dkk"]) for h in hist)
         dd = (eq_now / peak - 1) * 100
     except Exception:
-        eq_now, dd = 500 + net, 0.0
+        eq_now, dd = float(cfg.get("equity_dkk", 500)) + net, 0.0
     cfg = json.load(open(os.path.join(BASE, "config.json")))
 
     lines = [f"# {first[:7]} in review", "",

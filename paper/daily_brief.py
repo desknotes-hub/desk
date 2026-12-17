@@ -88,8 +88,8 @@ def book():
         hist = list(csv.DictReader(open(os.path.join(BASE, "reports", "history.csv"))))
         eq = float(hist[-1]["equity_dkk"])
     except Exception:
-        eq = 500 + realised
-    bits = [f"Your book: {eq:,.0f} kr (started at 500, realised {realised:+.0f})"]
+        eq = float(cfg.get("equity_dkk", 500)) + realised
+    bits = [f"Your book: {eq:,.0f} DKK of notional (started at {float(cfg.get('equity_dkk', 500)):,.0f}, realised {realised:+.0f})"]
     if not open_t:
         bits.append("nothing open right now")
     for r in open_t:

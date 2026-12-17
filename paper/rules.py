@@ -158,8 +158,9 @@ def main():
             fires(inst, "long", qty, px, px * (1 - STOP_PCT / 100), "breakout-long", risk_long,
                   f"breakout long: close {sig_px:,.4g} cleared the 20-day high {hi20:,.4g}, filled at "
                   f"{px:,.4g}. In-sample "
-                  f"+0.86R pooled over 465 trades on current data, but out of sample only +0.15R (263), and "
-                  f"the 2024 fit held up (+0.65R) while 2025 did not (-0.30R). {risk_long:g}% risk "
+                  f"+0.30R a trade over 390 reconstructed trades on 2022-2026, not the pooled +0.86R that 2021 "
+                  f"alone supplies, and out of sample only +0.15R (263); the 2024 fit held up (+0.65R) "
+                  f"while 2025 did not (-0.30R). {risk_long:g}% risk "
                   f"until a forward slice clears +0.2R, 10% stop, 60-day cap", sym)
             fired += 1
         risk_short = risk_for("rel-weak-short", 5.0)
@@ -168,7 +169,7 @@ def main():
             fires(inst, "short", qty, px, px * (1 + STOP_PCT / 100), "rel-weak-short", risk_short,
                   f"relative-weakness short: {inst} is above its own 200dma while BTC is below its, "
                   f"and the close {sig_px:,.4g} broke the 20-day low {lo20:,.4g}, filled at {px:,.4g}. "
-                  f"+0.86R on 18 trades, "
+                  f"+0.59R on 16 reconstructed trades, "
                   "so half size, thin evidence", sym)
             fired += 1
     if not fired:
