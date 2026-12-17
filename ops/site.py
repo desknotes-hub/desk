@@ -156,6 +156,30 @@ Write to **techyyy000@gmail.com** with three things: what the setup is, what bre
 and when you need it. One paragraph is enough.
 """
 
+
+def _risk_cap():
+    """The gate's per-trade risk cap, from config rather than from a sentence typed yesterday."""
+    try:
+        return float(json.load(open(os.path.join(TOPIC, "paper", "config.json")))
+                     .get("max_risk_per_trade_pct", 0.5))
+    except Exception:
+        return 0.5
+
+
+def _probation_label():
+    """The size the live rules actually run at, in words, read from risk_state.json."""
+    words = {0.25: "a quarter of one percent of the notional a trade",
+             0.5: "half a percent of the notional a trade",
+             1.0: "one percent of the notional a trade",
+             2.0: "two percent of the notional a trade"}
+    try:
+        st = json.load(open(os.path.join(TOPIC, "paper", "risk_state.json")))
+        v = float(st["breakout-long"]["risk_pct"])
+        return words.get(round(v, 2), f"{v:g}% of the notional a trade")
+    except Exception:
+        return "a quarter of one percent of the notional a trade"
+
+
 GATES = """# The gates
 
 Every guard on this desk exists because something got past the one before it. None of them are
@@ -180,13 +204,14 @@ a drift that had already happened.
 
 | gate | when | what it may stop | what it has caught |
 |---|---|---|---|
-| Trade gate | every order | margin over 60% of the notional, risk over 2% per trade, a seventh open position, an unlisted instrument, a ticket whose fees are too large a share of it | nothing yet, which is what a working static limit looks like |
+| Trade gate | every order | margin over 60% of the notional, risk over {cap}% per trade, a seventh open position, an unlisted instrument, a ticket whose fees are too large a share of it | nothing yet, which is what a working static limit looks like |
 | Kill switch | every 15 minutes | new signals after a 50% drawdown from the equity peak | has never fired, and equity has not come close |
 | Rule audit | nightly | code that trades a different rule from the one the notes claim | three drifts, all on 2026-12-12 |
 | Research check | weekly | a headline number that no longer reproduces, or a dataset whose fingerprint moved | our own published figure, on its first real run |
-| Self review | weekly | a rule running at a size its forward evidence no longer supports | both live rules cut from 10% to 5% risk |
+| Self review | weekly | a rule running at a size its forward evidence no longer supports | both live rules cut twice, from 10% to 5% and then to a quarter of one percent |
 | Publish gate | every publish | private data, balances, private addresses, credentials, prose that reads like a terminal dump | the entire private book |
 | Reserve sweep | month end | realised gains sitting in the trading account | nothing, it is arithmetic rather than judgement |
+
 
 ## The rule audit caught three drifts at once
 
@@ -254,6 +279,9 @@ Further reading: [what changed in the numbers](notes/2026-12-13-what-changed.htm
 [publish leak](notes/2026-12-13-publish-leak.html), and
 [what a fill actually costs](notes/2026-12-12-slippage.html).
 """
+
+# the risk cap in that table is a config value: quote it rather than retyping last night's number
+GATES = GATES.replace("{cap}", f"{_risk_cap():g}")
 
 FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect width="64" height="64" rx="12" fill="#1f4e79"/>
@@ -1088,6 +1116,7 @@ def desk_line():
         d = json.load(open(path))
     except Exception:
         return ""
+    probation = _probation_label()
     words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
     n = d.get("n") or 0
     n_txt = words.get(n, str(n))
@@ -1130,16 +1159,16 @@ def desk_line():
                  f"{date.fromisoformat(rb['date']).strftime('%-d %B')} onto a virtual notional, and "
                  f"nothing has closed on it since, so the record still reads in R")
         if (d.get("verdict") or "").upper() == "FAIL":
-            money += (", and both live rules still run at the probation size, 2% of the notional a trade, "
-                      "because the out-of-sample test fails")
+            money += (f", and both live rules still run at the probation size, {probation}, because the "
+                      "out-of-sample test fails")
         money += "."
     elif eq and start:
         move = (eq / start - 1) * 100
         money = (f"Equity is {abs(move):.1f}% {'above' if move >= 0 else 'below'} where the desk "
                  f"started")
         if (d.get("verdict") or "").upper() == "FAIL":
-            money += (", and both live rules still run at the probation size, 2% of the notional a "
-                      "trade, because the out-of-sample test fails")
+            money += (f", and both live rules still run at the probation size, {probation}, because "
+                      "the out-of-sample test fails")
         money += "."
 
     text = " ".join(s for s in (lead, signals, money) if s)
@@ -1222,6 +1251,7 @@ N_TRADES, N_GATES = 0, 0
 
 def main():
     posts = CURATED
+    probation = _probation_label()
     global N_TRADES, N_GATES
     N_TRADES, N_GATES = counts()
     if os.path.exists(POSTS):
@@ -1344,8 +1374,7 @@ def main():
         + "<div class=\"verdict\"><p class=\"plabel\">the verdict</p>"
           "<p>Out of sample the rule earns <b>+0.918R</b> a trade over 157 trades, against "
           "<b>+0.153R</b> for the plain rule, and still <b>fails</b>: 2025 comes in below the bar. "
-          "Both live rules run at the probation size, 2% of the notional a trade, because of "
-          "it.</p>"
+          f"Both live rules run at the probation size, {probation}, because of it.</p>"
           "<p><a href=\"state.html\">The sheet, in full</a></p></div>"
           "</div>"
         "</div>"
