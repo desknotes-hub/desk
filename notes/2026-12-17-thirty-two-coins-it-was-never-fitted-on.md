@@ -46,9 +46,11 @@ That has three consequences worth writing down:
 1. **A percentage system is the right one**, because the mean is carried by a few enormous winners and
    any fixed-size scheme that dies before them never sees them. Two percent risk per trade on a virtual
    notional, as set today, survives the sequence at 26% wins.
-2. **Drawdown is understated by the headline.** The unseen set's worst stretch is -91R. At 2% risk that
-   is roughly an 18% peak-to-trough on the notional, which is a normal cost of the style, not a broken
-   rule.
+2. **Drawdown is understated by the headline, and I first got the arithmetic wrong here.** The unseen
+   set's worst stretch is -91R. At 1% risk a trade that is -91% of the notional; at a quarter of a
+   percent, -23%. An earlier version of this note said 2% risk was "roughly an 18% peak-to-trough", which
+   is the figure for 0.2%. The correct reading is in `risk-is-a-unit-not-a-balance`, and the desk's size
+   was set from it.
 3. **Do not tune on this.** These are new coins on old years. They make the estimate better, they do not
    make the rule forward-tested. 2026 is the only year here that came after the rule was written, and it
    earns +0.066R.

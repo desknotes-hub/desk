@@ -43,8 +43,8 @@ THIN_LOSS_LIMIT = 2
 # These two numbers are the state machine's ends: probation runs at half the cap, full size is the cap.
 # Before this the machine wanted 10%, which the gate then refused, so every promotion ended in a blocked
 # order -- the rules looked risk-hungry and in fact could not trade at all.
-FULL_RISK = 2.0
-HALF_RISK = 1.0
+FULL_RISK = 0.5
+HALF_RISK = 0.25
 HALT_DRAWDOWN = 50.0
 
 FRESH = {
