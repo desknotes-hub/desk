@@ -178,6 +178,29 @@ def universe_values():
     return out
 
 
+def entry_range_values():
+    """The quiet-breakout test, pinned the same way: the site quotes the split and the holdout.
+
+    If entry_range.py is re-run and the split stops pointing the same way, that is not a number to
+    update quietly on a page, it is a result that died and has to be said out loud.
+    """
+    out = {}
+    for tag, name in (("er", "entry_range.json"), ("er2021", "entry_range_2021.json")):
+        path = os.path.join(BASE, "reports", name)
+        try:
+            d = json.load(open(path))
+        except Exception:
+            continue
+        sp = d.get("split") or {}
+        for side in ("quiet", "loud"):
+            got = sp.get(side) or {}
+            if "mean_r" in got:
+                out[f"{tag}_{side}_meanR"] = float(got["mean_r"])
+            if "n" in got:
+                out[f"{tag}_{side}_n"] = float(got["n"])
+    return out
+
+
 def main():
     s, e = window()
     exact, buffered = data(s, e)
@@ -186,6 +209,7 @@ def main():
     now.update(walk_forward_values())
     now.update(reconstruction_values())
     now.update(universe_values())
+    now.update(entry_range_values())
     if "--record" in sys.argv or not os.path.exists(BASELINE):
         json.dump({"recorded": str(datetime.now(timezone.utc))[:19], "values": now},
                   open(BASELINE, "w"), indent=1)

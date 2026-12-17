@@ -66,6 +66,22 @@ The last two years are flat for the plain rule and positive for the filtered one
 trades. That is the first thing in this topic that has held up out of sample on a *new* axis rather
 than on a new year of the same coins, and it is still small: 168 trades is not a verdict.
 
+## The second holdout: 2021
+
+Every headline on this site excludes 2021, because eight January trades in that year carry the pooled
+average. So 2021 is the one year that has never been quoted and makes a clean second check. Re-running
+the same feature over 2021 to 2026 (`ER_START=2021-01-01`, 1 526 trades):
+
+| side | trades | mean R | median R | wins | total R |
+|---|---|---|---|---|---|
+| quiet (under 1.52x) | 776 | +0.337 | -1.038 | 24% | +261.7 |
+| expanded | 750 | +1.072 | -1.038 | 28% | +803.7 |
+
+Direction holds in 2021 as well (+1.897R quiet against +3.145R expanded, on 175 and 144 trades), so
+the split between quiet and expanded breakouts now points the same way in five years out of six, with
+2022 the only reversal and a year in which both halves lose. The median is -1.038R in both halves, in
+both windows, again: the filter moves the frequency of losers, not the size of the typical trade.
+
 ## What it does not say
 
 - **Seven of the eight biggest trades are on the expanded side**, so a large part of the gain is the

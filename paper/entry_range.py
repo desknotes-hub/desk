@@ -25,8 +25,8 @@ from reconstruct import PARAMS, day, ms
 from walk_forward import run
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "reports", "entry_range.json")
-START = "2022-01-01"
+OUT = os.path.join(HERE, "reports", os.environ.get("ER_OUT", "entry_range.json"))
+START = os.environ.get("ER_START", "2022-01-01")   # 2021 holdout: ER_START=2021-01-01
 BUFFER = 260
 
 
