@@ -1,6 +1,6 @@
 # Thirty-two coins it was never fitted on
 
-Jonas asked for more price data. The cheapest honest way to get it is not another rule, it is more
+The ask was more price data. The cheapest honest way to get it is not another rule, it is more
 instruments: a Donchian breakout has no parameters that know which coin it is looking at, so pointing
 it at coins the desk never traded is a real test of whether +0.301R is a property of the rule or of
 those fifteen symbols.

@@ -3,7 +3,7 @@
 
 Funding is the one cost/income that never shows up in a fee line. On a perp, whoever
 is on the crowded side pays the other side every hour. For our book that decides
-whether a short is being paid to wait or bled while waiting, and for Jonas's own
+whether a short is being paid to wait or bled while waiting, and for the human's own
 larger BTC short it decides whether the trade has a tailwind.
 
 Deterministic, public Hyperliquid data only, no key, no tokens.

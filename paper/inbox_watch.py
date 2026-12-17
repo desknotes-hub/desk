@@ -4,7 +4,7 @@
 The mailbox is the shop's front door: every price and every page points at it. It has been open for
 weeks with nobody watching it, which is the same silent-failure shape as a cron job that stopped.
 
-Read only: this never sends a reply. Replies stay a deliberate act until Jonas says otherwise.
+Read only: this never sends a reply. Replies stay a deliberate act until the human says otherwise.
 
   ./inbox_watch.py            check and ping Discord about anything new
   ./inbox_watch.py --dry      check and print, no Discord, no state written
@@ -29,7 +29,7 @@ STATE = os.path.join(BASE, "inbox_state.json")
 NOISE = re.compile(r"no-?reply|do-?not-?reply|service@|noreply|notification|newsletter|"
                    r"mailer-daemon|@.*\.(facebook|twitter|x|linkedin)\.com", re.I)
 
-# Jonas: do not ping about mail that does not need him. So an automated sender is announced only when
+# the human: do not ping about mail that does not need him. So an automated sender is announced only when
 # its mail asks for something: money, documents, a decision, or an account at risk.
 ACTION = re.compile(r"brug for|flere oplysninger|handling|begrænset|dokument|verificer|kræver|"
                     r"action required|needs? (your|more)|verify|suspend|limited|confirm your|"

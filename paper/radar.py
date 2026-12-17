@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A money radar: find work we could actually do, cheaply, without a model call per item.
 
-Jonas has no coding background, so any plan that depends on him finding bugs by hand is not a plan.
+the human has no coding background, so any plan that depends on him finding bugs by hand is not a plan.
 His part is the account, the identity and the payout. The finding and the doing are ours. This script
 therefore only hunts for work that matches what we can already build: Python, small automations,
 scrapers, data pipelines, monitoring, CLIs.

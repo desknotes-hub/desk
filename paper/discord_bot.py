@@ -245,7 +245,7 @@ def cmd_queue(text):
         return "side must be long or short"
     args = ["python3", PAPER, "add", "--inst", inst, "--side", side, "--qty", qty,
             "--entry", entry, "--status", "queued", "--trigger", "manual",
-            "--thesis", "queued from discord by Jonas, needs a trigger review"]
+            "--thesis", "queued from discord by the human, needs a trigger review"]
     for p in parts[4:]:
         if "=" in p:
             k, v = p.split("=", 1)

@@ -96,7 +96,7 @@ def check(args, wl, c, open_count):
     if not w:
         blockers.append("instrument not in whitelist")
         w = {}
-    # Jonas 2026-11-28: technical possibility is the bar. Legal/licence status warns, it does not block.
+    # the human 2026-11-28: technical possibility is the bar. Legal/licence status warns, it does not block.
     if w.get("legal_status") != "verified-ok":
         warnings.append(f"legal status {w.get('legal_status','unknown')}, not verified for DK retail")
     if not w.get("verified_on"):

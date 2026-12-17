@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The weekly self-review: score the live rules against their own triggers, and check the plumbing.
 
-Jonas does not want to babysit this. So the rules move their own size, on evidence, without waiting
+the human does not want to babysit this. So the rules move their own size, on evidence, without waiting
 for a human to notice. The triggers were written down before the results existed (`../notes/
 2026-12-08-rule-switch-decision.md`), which is the only reason this is allowed to act:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does +0.301R survive coins the desk never fitted?
 
-Jonas, 2026-12-17: "currently all we need is more price data". The reconstruction uses fifteen coins,
+the human, 2026-12-17: "currently all we need is more price data". The reconstruction uses fifteen coins,
 and the 2022-2026 average on them is +0.301R a trade with a median of about -1R. Fifteen coins is a
 small sample of crypto, and a Donchian breakout is a generic rule, so the honest test is: run exactly
 the same code on coins that were never in the universe, over exactly the window the headline quotes.

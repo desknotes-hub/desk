@@ -1,6 +1,6 @@
 # The edge is eight trades
 
-2026-12-17. Jonas asked for more research and more trades, because eight trades in the live ledger is
+2026-12-17. The ask was more research and more trades, because eight trades in the live ledger is
 not evidence of anything. So the two rules were rebuilt over the whole record: fifteen coins, 2021 to
 today, the same engine the walk-forward uses, every trade written down. 472 trades came out.
 

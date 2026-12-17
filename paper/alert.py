@@ -140,8 +140,8 @@ def user_id(name):
 
 
 def high(text, key=None):
-    """High severity: pings Jonas directly. Use only for things that need him now."""
-    uid = user_id("jonas")
+    """High severity: pings the human directly. Use only for things that need him now."""
+    uid = user_id("the human")
     return send((f"<@{uid}> " if uid else "") + text, key=key or "high")
 
 

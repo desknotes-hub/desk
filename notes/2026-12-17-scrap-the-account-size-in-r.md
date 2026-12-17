@@ -1,6 +1,6 @@
 # Scrap the account, size in R
 
-Jonas, 2026-12-17: "currently all we need is more price data… we have a 'budget' for the paper trades,
+The instruction, 2026-12-17: "currently all we need is more price data… we have a 'budget' for the paper trades,
 but maybe we should scrap that entirely and focus on a %-based system."
 
 He is right, and the reconstruction in `the edge is eight trades` is why. The desk has spent four weeks

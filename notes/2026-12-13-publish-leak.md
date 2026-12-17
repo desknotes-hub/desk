@@ -1,6 +1,6 @@
 # The publish pipeline was leaking the private book
 
-2026-12-13. Jonas asked to keep private information off the public site. The site itself was fine. The
+2026-12-13. The instruction was to keep private information off the public site. The site itself was fine. The
 repository behind it was not.
 
 `publish.sh` copied the whole paper folder and the whole notes folder into the tree that gets pushed.

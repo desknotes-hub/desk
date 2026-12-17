@@ -1,6 +1,6 @@
 # Two rendering bugs, one root cause each
 
-2026-12-13. Jonas looked at the site and said it still read like straight HTML, and that the top of
+2026-12-13. The human looked at the site and said it still read like straight HTML, and that the top of
 the page said "desk noteswritingwork with us". Both were real and both had a one-line cause.
 
 ## The post pages had no stylesheet

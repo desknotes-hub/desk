@@ -132,7 +132,7 @@ and dropped: the comments are mostly people offering themselves rather than hiri
 
 ## Self review, the machine's own decisions
 
-`self_review.py` (cron Sunday 22:55) is the part that runs without Jonas. It scores each live rule
+`self_review.py` (cron Sunday 22:55) is the part that runs without the human. It scores each live rule
 against the triggers written down before the results existed, and moves the rule's own size:
 
 - **breakout-long**: probation at 5% risk. Promotes itself to 10% after 15 closed trades with positive
@@ -172,10 +172,10 @@ like `@reyn` posts as plain text and pings nobody.
 ./alert.py "<@208587656924364801> whatever you want to say"
 ```
 
-Known IDs are stored in `~/.config/goose/notify.json` under `users` (jonas, reyn), outside the
+Known IDs are stored in `~/.config/goose/notify.json` under `users` (the human, reyn), outside the
 Library so they never land in git.
 
-## Which alerts ping Jonas
+## Which alerts ping the human
 
 Only three things tag his user ID, because a ping that fires often stops meaning anything:
 
