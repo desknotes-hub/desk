@@ -97,6 +97,14 @@ img{max-width:100%;height:auto}
   .prose p,.prose li{max-width:none}
 }
 
+/* the desk's line for the day: the one thing on the page that changes without an editor */
+.bulletin{display:flex;align-items:baseline;gap:.9rem;margin:0;padding:.7rem 0 .75rem;
+  border-bottom:1px solid var(--ink)}
+.bulletin .tag{flex:0 0 auto;border-color:var(--signal);color:var(--signal);font-size:.58rem;
+  letter-spacing:.2em;padding:.16rem .45rem}
+.bulletin p{margin:0;font-size:.98rem;line-height:1.5;color:var(--ink-2);max-width:52rem}
+@media (max-width:900px){.bulletin{flex-direction:column;gap:.35rem;align-items:flex-start}}
+
 /* the sheet band: values live in cells */
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));margin:1.4rem 0 0;
   border:1px solid var(--ink);background:var(--paper);font-family:var(--mono)}

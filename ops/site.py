@@ -361,6 +361,14 @@ img{max-width:100%;height:auto}
   .prose p,.prose li{max-width:none}
 }
 
+/* the desk's line for the day: the one thing on the page that changes without an editor */
+.bulletin{display:flex;align-items:baseline;gap:.9rem;margin:0;padding:.7rem 0 .75rem;
+  border-bottom:1px solid var(--ink)}
+.bulletin .tag{flex:0 0 auto;border-color:var(--signal);color:var(--signal);font-size:.58rem;
+  letter-spacing:.2em;padding:.16rem .45rem}
+.bulletin p{margin:0;font-size:.98rem;line-height:1.5;color:var(--ink-2);max-width:52rem}
+@media (max-width:900px){.bulletin{flex-direction:column;gap:.35rem;align-items:flex-start}}
+
 /* the sheet band: values live in cells */
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));margin:1.4rem 0 0;
   border:1px solid var(--ink);background:var(--paper);font-family:var(--mono)}
@@ -982,6 +990,74 @@ def rss(posts_meta):
             + "".join(items) + "</channel></rss>")
 
 
+def desk_line():
+    """What the desk would say if you asked it at the top of the page.
+
+    Every number comes from the snapshot the state page writes, so this cannot claim something the
+    sheet does not show. It exists because a site that is identical every morning gives a reader no
+    reason to come back, and the honest daily news from a paper desk is mostly "nothing fired".
+    """
+    path = os.path.join(TOPIC, "paper", "reports", "state_snapshot.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return ""
+    words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+    n = d.get("n") or 0
+    n_txt = words.get(n, str(n))
+
+    # 1. the book
+    pos = d.get("positions") or []
+    if not pos:
+        lead = "Nothing is open; the desk is flat."
+    elif len(pos) == 1:
+        p = pos[0]
+        side = "short" if p.get("side") == "short" else "long"
+        try:
+            when = date.fromisoformat(p.get("opened") or "").strftime("%-d %B")
+        except Exception:
+            when = "an unrecorded date"
+        lead = f"One position open: a {side} entered on {when}."
+    else:
+        lead = f"{len(pos)} positions open."
+
+    # 2. the signal state
+    above = d.get("above") or []
+    closest = d.get("closest") or None
+    if above:
+        signals = (f"{n_txt.capitalize() if len(above) == n else len(above)} of {n_txt} instruments "
+                   f"are through their entry trigger ({', '.join(above)}).")
+    elif closest:
+        signals = (f"No new signal: all {n_txt} instruments sit below their entry trigger, the "
+                   f"closest is {closest['sym']}, {abs(closest['gap']):.1f}% away.")
+    else:
+        signals = ""
+
+    # 3. the money, and the size it runs at
+    eq, start = d.get("equity"), d.get("start_equity")
+    money = ""
+    if eq and start:
+        move = (eq / start - 1) * 100
+        money = (f"Equity is {abs(move):.1f}% {'above' if move >= 0 else 'below'} where the desk "
+                 f"started")
+        if (d.get("verdict") or "").upper() == "FAIL":
+            money += (", and both live rules still run at half size, because the out-of-sample test "
+                      "fails")
+        money += "."
+
+    text = " ".join(s for s in (lead, signals, money) if s)
+    # the snapshot is only as fresh as the last bar; if it is not today's, say so rather than let the
+    # dateline above imply it is
+    if str(d.get("date")) != str(date.today()):
+        try:
+            stamp = date.fromisoformat(str(d.get("date"))).strftime("%-d %B")
+            text = f"Latest sheet, {stamp}. " + text
+        except Exception:
+            pass
+    return (f'<div class="bulletin"><span class="tag">from the desk</span>'
+            f'<p>{text}</p></div>')
+
+
 def preview_sheet(limit=4):
     """Today's rule state, pulled from the snapshot state_page.py writes.
 
@@ -1122,7 +1198,8 @@ def main():
     labs = ''.join(c for k, c in cards if k != 'essay')
     open(os.path.join(OUT, "index.html"), "w").write(shell(
         "desk notes: a paper trading desk that publishes its failures",
-        "<div class=\"front\">"
+        desk_line()
+        + "<div class=\"front\">"
         "<div class=\"lead\">"
         "<p class=\"eyebrow\">the lead story</p>"
         "<h1>One agent, one human, and every number on the record.</h1>"
