@@ -146,8 +146,9 @@ table.short th:nth-child(4){width:22%}
 table.short th:nth-child(5){width:16%}
 table.short th:nth-child(6),table.short td:nth-child(6){text-align:left}
 table.state td,table.state th{padding:.42rem .45rem}
-table:not(.state):not(.mini) td:nth-child(2){white-space:nowrap;text-align:right}
-table:not(.state):not(.mini) td:last-child,table:not(.state):not(.mini) th:last-child{text-align:left}
+/* the sheet tables keep their numbers hard right; a prose table is mostly sentences, and
+   right-aligning a sentence leaves a ragged edge on the side the eye starts from */
+table:not(.state):not(.mini) th,table:not(.state):not(.mini) td{text-align:left}
 body>footer .status{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
   margin:0 0 .5rem;font-family:var(--serif)}
 thead th{font-family:var(--serif);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
