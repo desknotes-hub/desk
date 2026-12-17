@@ -286,7 +286,7 @@ body{margin:0;color:var(--ink);font:17px/1.65 var(--serif);
 body::before{content:"";display:block;height:5px;background:var(--ink)}
 main{max-width:62rem;margin:0 auto;padding:0 1.2rem 4rem;background:var(--paper);
   box-shadow:0 0 0 1px var(--rule),0 16px 40px rgba(20,17,15,.06)}
-main>p,main>ul,main>ol,main>blockquote{max-width:36rem}
+main>p,main>ul,main>ol,main>blockquote{max-width:34rem}
 
 /* tabs, the way a workbook has tabs */
 body>nav{max-width:62rem;margin:0 auto;display:flex;align-items:stretch;gap:0;
@@ -313,7 +313,7 @@ body>nav a.navlink.on{color:var(--ink);background:var(--paper);border-color:var(
 
 /* type */
 h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.12;letter-spacing:-.02em}
-h1{font-size:clamp(1.8rem,3.2vw,2.4rem);margin:.4rem 0 .9rem;max-width:30rem}
+h1{font-size:clamp(1.8rem,3.2vw,2.4rem);margin:.4rem 0 .9rem;max-width:34rem}
 h2{font-size:1.18rem;margin:2.8rem 0 .6rem;max-width:34rem;font-family:var(--mono);
   letter-spacing:.02em;text-transform:none;border-bottom:1px solid var(--ink);padding-bottom:.3rem}
 h3{font-size:1rem;margin:1.6rem 0 .3rem}
@@ -346,12 +346,25 @@ a.metric:hover b{color:var(--signal)}
 .tag.up{color:var(--ledger);border-color:var(--ledger)}
 .tag.down{color:var(--signal);border-color:var(--signal)}
 .muted{color:var(--muted)}
+header.post{margin-top:1.4rem}
+header.post .kicker{margin-bottom:.5rem}
+.meta{font-family:var(--mono);font-size:.72rem;letter-spacing:.02em;color:var(--muted);
+  margin:.1rem 0 1.8rem;max-width:34rem}
+.post-nav{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:3rem 0 0;padding-top:1.2rem;
+  border-top:1px solid var(--ink);font-family:var(--mono);font-size:.72rem}
+.post-nav a{border:0;display:block}
+.post-nav a span{display:block;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+.post-nav a.next{text-align:right}
 .mono{font-family:var(--mono)}
 
 /* one grid, both axes, like a real sheet */
 table{border-collapse:collapse;width:100%;margin:1.4rem 0;font-family:var(--mono);font-size:.8rem;
   font-variant-numeric:tabular-nums;background:var(--paper);border:1px solid var(--ink);table-layout:auto}
-th,td{padding:.5rem .6rem;text-align:right;white-space:nowrap;border:1px solid var(--grid)}
+th,td{padding:.5rem .6rem;text-align:right;border:1px solid var(--grid);white-space:normal;vertical-align:top}
+table.state td,table.state th,table.mini td,table.mini th{white-space:nowrap;vertical-align:middle}
+table:not(.state):not(.mini) td:nth-child(2){white-space:nowrap;text-align:right}
+table:not(.state):not(.mini) td:last-child,table:not(.state):not(.mini) th:last-child{text-align:left}
+footer .status{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
 thead th{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
   font-weight:600;background:var(--cell);border-bottom:1px solid var(--ink)}
 td:first-child,th:first-child{text-align:left;font-family:var(--sans);font-weight:600}
@@ -683,7 +696,8 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             + "</nav>"
             + (tabs_for(section, up) if section else "")
             + f"<main id=\"main\">{body}</main>"
-            f"<footer><p>A paper trading desk on a home server, written up as it happens. Nothing here "
+            f"<footer><p class=\"status\">sheet 1 of 1 · {date.today():%d %b %Y} · all figures derived</p>"
+            f"<p>A paper trading desk on a home server, written up as it happens. Nothing here "
             f"is investment advice.</p><p><a href=\"mailto:{CONTACT}\">{CONTACT}</a>"
             f" · <a href=\"{SITE_URL}/feed.xml\">rss</a></p></footer>"
             f"</body></html>")
@@ -818,7 +832,7 @@ def main():
             f"<header class=\"post\"><p class=\"kicker\">{p['kind']}</p>"
             f"<h1>{html.escape(p['title'])}</h1>"
             f"<p class=\"meta\">{byline(p)}</p></header>{contents}{body_html}{post_nav}",
-            p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"]))
+            p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"], section="notes"))
         cards.append((p["kind"],
                       f"<a class=\"row\" href=\"notes/{p['slug']}.html\">"
                       f"<time>{p['day']}<br>{p['mins']} min</time>"
