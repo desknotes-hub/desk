@@ -31,8 +31,14 @@ RISK_STATE = os.path.join(BASE, "risk_state.json")
 SIGNAL_LOG = os.path.join(BASE, "reports", "signal_log.jsonl")   # every signal, fired or refused
 LOOKBACK = 20
 TIME_STOP = 60
+# Five instruments is not a sample, it is an anecdote: at five coins the desk saw roughly one signal a
+# fortnight. All thirteen below are in the reconstructed universe and on Hyperliquid (TON is delisted
+# there, so it stays out of the live set even though the reconstruction includes it).
 COINS = {"BTCUSDT": "BTC-PERP", "ETHUSDT": "ETH-PERP", "SOLUSDT": "SOL-PERP",
-         "NEARUSDT": "NEAR-PERP", "XRPUSDT": "XRP-PERP"}
+         "NEARUSDT": "NEAR-PERP", "XRPUSDT": "XRP-PERP", "DOGEUSDT": "DOGE-PERP",
+         "AVAXUSDT": "AVAX-PERP", "LINKUSDT": "LINK-PERP", "ADAUSDT": "ADA-PERP",
+         "SUIUSDT": "SUI-PERP", "APTUSDT": "APT-PERP", "ARBUSDT": "ARB-PERP",
+         "BNBUSDT": "BNB-PERP"}
 MARKET = "BTCUSDT"
 DRY = "--dry" in sys.argv
 
