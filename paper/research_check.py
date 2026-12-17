@@ -104,11 +104,35 @@ def compare(now, base):
     return bad
 
 
+def walk_forward_values():
+    """The out-of-sample verdict, read from the file walk_forward.py writes.
+
+    These numbers set the live risk setting and used to live only in prose, which is how the recorded
+    2024 and 2026 figures drifted from a re-run without anything noticing. The file carries the flags
+    that produced it, so a run with different arguments cannot quietly pass as the pinned one.
+    """
+    path = os.path.join(BASE, "reports", "walk_forward.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return {}
+    out = {}
+    if d.get("args") != {"slices": "2024,2025,2026", "side": "long", "select": "r", "min_trades": 40}:
+        out["wf_args_unexpected"] = 1
+    for k, v in (d.get("pooled") or {}).items():
+        out[f"wf_pooled_{k}"] = float(v)
+    for y, sl in (d.get("slices") or {}).items():
+        out[f"wf_{y}_fitted"] = float(sl["fitted"])
+        out[f"wf_{y}_default"] = float(sl["default"])
+    return out
+
+
 def main():
     s, e = window()
     exact, buffered = data(s, e)
     now = measure(exact, buffered, s)
     now["data_sha256"] = snapshot(s, e)
+    now.update(walk_forward_values())
     if "--record" in sys.argv or not os.path.exists(BASELINE):
         json.dump({"recorded": str(datetime.now(timezone.utc))[:19], "values": now},
                   open(BASELINE, "w"), indent=1)
@@ -117,7 +141,7 @@ def main():
             if k == "data_sha256":
                 print(f"  data: {v}")
             else:
-                print(f"  {k}: {v:+.3f}")
+                print(f"  {k}: {v:+.3f}" if isinstance(v, float) else f"  {k}: {v}")
         return 0
     base = json.load(open(BASELINE))
     print(f"baseline recorded {base['recorded']}")
@@ -127,7 +151,9 @@ def main():
         if k == "data_sha256":
             continue
         mark = "  " if not any(b.startswith(k) for b in bad) else "!!"
-        print(f" {mark} {k}: {v:+.3f}  (baseline {base['values'].get(k, float('nan')):+.3f})")
+        bv = base["values"].get(k)
+        print(f" {mark} {k}: {v:+.3f}  (baseline {bv:+.3f})" if isinstance(v, float)
+              else f" {mark} {k}: {v}  (baseline {bv})")
     data_changed = now["data_sha256"] != base["values"].get("data_sha256")
     print(f"   data: {now['data_sha256']}  (baseline {base['values'].get('data_sha256', 'none')})")
     if data_changed:

@@ -282,6 +282,9 @@ p{margin:0 0 1.1rem}
 letter-spacing:.04em;color:var(--muted);text-transform:none;margin:0 0 .35rem}
 header.post{margin-bottom:2.5rem;padding-bottom:1.4rem;border-bottom:1px solid var(--line)}
 ul{padding-left:1.15rem}li{margin:.35rem 0}
+.tag{display:inline-block;padding:.1rem .45rem;border-radius:3px;font-size:.72rem;letter-spacing:.04em;border:1px solid var(--line)}
+.tag.up{color:var(--accent);border-color:var(--accent)}
+.muted{color:var(--muted)}
 table{border-collapse:collapse;margin:1.6rem 0;font:.86rem/1.5 ui-sans-serif,system-ui,-apple-system,
 "Segoe UI",Roboto,sans-serif;width:100%}
 th{text-align:left;font-weight:600;border-bottom:1px solid var(--ink);padding:.45rem .5rem}
@@ -564,6 +567,7 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None):
             f"<a href=\"{up}index.html#writing\">writing</a>"
             f"<a href=\"{up}index.html#notes\">notes</a>"
             f"<a href=\"{up}record.html\">record</a>"
+            f"<a href=\"{up}state.html\">state</a>"
             f"<a href=\"{up}gates.html\">gates</a>"
             f"<a href=\"{up}about.html\">about</a>"
             f"<a href=\"{up}work.html\">work</a></nav>"
@@ -707,8 +711,8 @@ def main():
         path="work.html"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
-    pages = [("index.html", newest), ("record.html", newest), ("gates.html", newest),
-             ("about.html", newest), ("work.html", newest)]
+    pages = [("index.html", newest), ("state.html", str(date.today())), ("record.html", newest),
+             ("gates.html", newest), ("about.html", newest), ("work.html", newest)]
     pages += [(f"notes/{m[0]}.html", m[3]) for m in meta]
     urls = "".join(f"<url><loc>{SITE_URL}/{u}</loc><lastmod>{d}</lastmod></url>"
                    for u, d in pages)

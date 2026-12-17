@@ -60,6 +60,14 @@ MIN_STARS = 100
 TOP = 8
 GITHUB_Q = ("https://api.github.com/search/issues?q=label:bounty+state:open+type:issue"
             "&sort=created&order=desc&per_page=30")
+# jobbi aggregates every public bounty board into one JSON feed and carries the fields the screen
+# needs: reward, escrow state, comment count, payout grade, repo and claimed/open. It is the source
+# the December shortlist was built on, and until now nothing in this file read it.
+JOBI = "https://jobbi.org/gigs.json?min_reward=100&limit=200"
+REPO_CACHE = os.path.join(BASE, "radar_repos.json")
+STALE_DAYS = 120          # an issue untouched this long is not work, it is archaeology
+MIN_REPO_STARS = 50
+FILE_RE = re.compile(r"[\w./-]+\.(py|js|ts|go|rs|rb|sh|yml|yaml|json|md)\b")
 
 
 def get(url, headers=UA):
@@ -187,6 +195,120 @@ def hackernews(seen):
     return out
 
 
+def repo_facts(repo, cache):
+    """Stars, last push and whether the repo carries a test suite. Cached on disk, one call per repo per day."""
+    key = f"{repo}:{date.today()}"
+    if key in cache:
+        return cache[key]
+    facts = {"stars": 0, "pushed": "", "tests": False}
+    try:
+        d = get(f"https://api.github.com/repos/{repo}")
+        facts["stars"] = int(d.get("stargazers_count") or 0)
+        facts["pushed"] = str(d.get("pushed_at") or "")[:10]
+        for path in ("tests", "test", "spec", "test_data"):
+            try:
+                got = get(f"https://api.github.com/repos/{repo}/contents/{path}")
+                if isinstance(got, list) and got:
+                    facts["tests"] = True
+                    break
+            except Exception:
+                pass
+    except Exception as e:
+        facts["error"] = str(e)[:60]
+    cache[key] = facts
+    return facts
+
+
+def jobbi(seen, funnel):
+    """The five-part screen from the December shortlist, as code.
+
+    Funnel counts every item and why it dropped, so a zero result is legible in the report instead of
+    looking like the tool never ran.
+    """
+    out = []
+    try:
+        items = get(JOBI, {"User-Agent": UA["User-Agent"], "Accept": "application/json"}).get("items", [])
+    except Exception as e:
+        print(f"jobbi: fetch failed ({e})")
+        funnel["jobbi fetched"] = f"failed: {e}"
+        return out
+    funnel["jobbi fetched"] = len(items)
+    cache = {}
+    if os.path.exists(REPO_CACHE):
+        try:
+            cache = json.load(open(REPO_CACHE))
+        except Exception:
+            cache = {}
+    stages = {"not escrowed": 0, "under $100": 0, "no repo": 0, "crowded": 0,
+              "poster untrusted": 0, "stale": 0, "small repo": 0, "dead repo": 0,
+              "no tests": 0, "no file named": 0}
+    for it in items:
+        j = it.get("_jobbi") or {}
+        ex = j.get("extra") or {}
+        repo = ex.get("repo") or ""
+        key = f"jb:{it.get('id')}"
+        if j.get("payment_state") != "escrowed":
+            stages["not escrowed"] += 1
+            continue
+        pay = (j.get("reward") or {}).get("amount") or 0
+        if pay < 100:
+            stages["under $100"] += 1
+            continue
+        if not repo:
+            stages["no repo"] += 1
+            continue
+        # comment counts are only real where the board publishes them; issuehunt reports 0 for every
+        # listing, including year-old ones, so a "fewer than 10 comments" test there measures nothing
+        comments = ex.get("comments")
+        comments_known = j.get("source") not in ("issuehunt",) and comments is not None
+        if comments_known and comments is not None and comments >= 10:
+            stages["crowded"] += 1
+            continue
+        if str(j.get("payout_grade") or "").upper() == "D":
+            stages["poster untrusted"] += 1
+            continue
+        mod = str(it.get("date_modified") or "")[:10]
+        if mod:
+            try:
+                age = (date.today() - date.fromisoformat(mod)).days
+            except Exception:
+                age = 0
+            if age > STALE_DAYS:
+                stages["stale"] += 1
+                continue
+        facts = repo_facts(repo, cache)
+        if facts["stars"] < MIN_REPO_STARS:
+            stages["small repo"] += 1
+            continue
+        pushed = facts["pushed"]
+        if pushed:
+            try:
+                if (date.today() - date.fromisoformat(pushed)).days > 90:
+                    stages["dead repo"] += 1
+                    continue
+            except Exception:
+                pass
+        if not facts["tests"]:
+            stages["no tests"] += 1
+            continue
+        body = (it.get("content_text") or "") + " " + (it.get("title") or "")
+        named = FILE_RE.findall(body)
+        if not named:
+            stages["no file named"] += 1
+            continue
+        if key in seen:
+            continue
+        out.append({"key": key, "score": 20, "stars": facts["stars"], "money": f"${pay}",
+                    "title": (it.get("title") or "")[:120], "repo": repo,
+                    "url": it.get("url", ""), "src": "jobbi",
+                    "lang": str(ex.get("language") or ""),
+                    "note": f"{j.get('source')} {str(j.get('payout_grade') or '?')} "
+                            f"comments {'unknown' if not comments_known else comments}"})
+    json.dump(cache, open(REPO_CACHE, "w"), indent=0)
+    funnel["jobbi stages"] = {k: v for k, v in stages.items() if v}
+    return out
+
+
 def main():
     seen = {}
     if os.path.exists(SEEN):
@@ -194,18 +316,26 @@ def main():
             seen = json.load(open(SEEN))
         except Exception:
             seen = {}
-    found = github(seen) + watchlist(seen)   # HN freelancer threads are mostly people offering themselves, so not a
+    funnel = {}
+    found = jobbi(seen, funnel) + github(seen) + watchlist(seen)
                            # lead source until we filter for intent, which costs tokens. Left out.
     found.sort(key=lambda x: (bool(x["money"]), x["score"], x["stars"]), reverse=True)
     found = found[:TOP]
 
     if not found:
         print("radar: nothing new worth a look")
+        print(f"funnel: {json.dumps(funnel)}")
         if not DRY:
             json.dump(seen, open(SEEN, "w"), indent=0)
+            # a silent zero is indistinguishable from a broken tool, so every run leaves a trace
+            open(os.path.join(REPORTS, f"radar-{date.today()}.md"), "w").write(
+                f"# Money radar, {date.today()}\n\nNothing passed the screen.\n\n"
+                f"```\n{json.dumps(funnel, indent=1)}\n```\n")
+            with open(os.path.join(REPORTS, "radar.log"), "a") as lf:
+                lf.write(f"{datetime.now():%Y-%m-%d %H:%M} 0 new, funnel {json.dumps(funnel)}\n")
         return 0
 
-    lines = [f"# Money radar, {date.today()}", ""]
+    lines = [f"# Money radar, {date.today()}", "", f"Funnel: `{json.dumps(funnel)}`", ""]
     for f in found:
         pay = f" {f['money']}" if f["money"] else ""
         stars = f" {f['stars']}★" if f["stars"] else ""

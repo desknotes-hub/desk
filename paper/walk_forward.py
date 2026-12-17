@@ -38,6 +38,7 @@ Caveats stated up front, because they decide how much this is worth:
   ~/.venv-chart/bin/python walk_forward.py --slices 2024,2025 --min-trades 25
 """
 import argparse
+import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -231,6 +232,32 @@ def main():
         print("FAIL: at least one unseen slice is below +0.2R. Until that changes, the breakout")
         print("long is a fitted story, and the paper desk should treat it as one: minimum size,")
         print("and no increase in risk budget from these numbers.")
+
+    # This verdict is the number the live risk setting rests on, and it was previously written into
+    # prose by hand, which is how the recorded 2024/2026 figures ended up not matching a re-run. So
+    # every run writes the result down with the arguments that produced it. research_check.py compares
+    # this file against the baseline, and the args are here so a run with different flags cannot pass
+    # itself off as the pinned one.
+    out = {
+        "recorded": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "args": {"slices": a.slices, "side": a.side, "select": a.select,
+                 "min_trades": a.min_trades},
+        "slices": {str(row[0]): {"fitted": round(float(row[3]), 3),
+                                 "default": round(float(row[4]), 3),
+                                 "n_fitted": int(row[5]), "n_default": int(row[6])}
+                   for row in results},
+        "verdict": "PASS" if ok else "FAIL",
+    }
+    if allf:
+        out["pooled"] = {"fitted": round(float(Af.mean()), 3),
+                         "default": round(float(Ad.mean()), 3),
+                         "n_fitted": int(len(Af)), "n_default": int(len(Ad))}
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports", "walk_forward.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as fh:
+        json.dump(out, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    print(f"wrote {path}")
 
 
 if __name__ == "__main__":

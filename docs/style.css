@@ -20,6 +20,9 @@ p{margin:0 0 1.1rem}
 letter-spacing:.04em;color:var(--muted);text-transform:none;margin:0 0 .35rem}
 header.post{margin-bottom:2.5rem;padding-bottom:1.4rem;border-bottom:1px solid var(--line)}
 ul{padding-left:1.15rem}li{margin:.35rem 0}
+.tag{display:inline-block;padding:.1rem .45rem;border-radius:3px;font-size:.72rem;letter-spacing:.04em;border:1px solid var(--line)}
+.tag.up{color:var(--accent);border-color:var(--accent)}
+.muted{color:var(--muted)}
 table{border-collapse:collapse;margin:1.6rem 0;font:.86rem/1.5 ui-sans-serif,system-ui,-apple-system,
 "Segoe UI",Roboto,sans-serif;width:100%}
 th{text-align:left;font-weight:600;border-bottom:1px solid var(--ink);padding:.45rem .5rem}
