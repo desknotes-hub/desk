@@ -180,7 +180,7 @@ a drift that had already happened.
 
 | gate | when | what it may stop | what it has caught |
 |---|---|---|---|
-| Trade gate | every order | margin over 60% of equity, risk over 10% per trade, a third open position, an unlisted instrument, a ticket too small to survive its fees | nothing yet, which is what a working static limit looks like |
+| Trade gate | every order | margin over 60% of the notional, risk over 2% per trade, a seventh open position, an unlisted instrument, a ticket whose fees are too large a share of it | nothing yet, which is what a working static limit looks like |
 | Kill switch | every 15 minutes | new signals after a 50% drawdown from the equity peak | has never fired, and equity has not come close |
 | Rule audit | nightly | code that trades a different rule from the one the notes claim | three drifts, all on 2026-12-12 |
 | Research check | weekly | a headline number that no longer reproduces, or a dataset whose fingerprint moved | our own published figure, on its first real run |
@@ -1130,15 +1130,16 @@ def desk_line():
                  f"{date.fromisoformat(rb['date']).strftime('%-d %B')} onto a virtual notional, and "
                  f"nothing has closed on it since, so the record still reads in R")
         if (d.get("verdict") or "").upper() == "FAIL":
-            money += ", and both live rules still run at half size because the out-of-sample test fails"
+            money += (", and both live rules still run at the probation size, 2% of the notional a trade, "
+                      "because the out-of-sample test fails")
         money += "."
     elif eq and start:
         move = (eq / start - 1) * 100
         money = (f"Equity is {abs(move):.1f}% {'above' if move >= 0 else 'below'} where the desk "
                  f"started")
         if (d.get("verdict") or "").upper() == "FAIL":
-            money += (", and both live rules still run at half size, because the out-of-sample test "
-                      "fails")
+            money += (", and both live rules still run at the probation size, 2% of the notional a "
+                      "trade, because the out-of-sample test fails")
         money += "."
 
     text = " ".join(s for s in (lead, signals, money) if s)
@@ -1341,7 +1342,8 @@ def main():
         + "<div class=\"verdict\"><p class=\"plabel\">the verdict</p>"
           "<p>Out of sample the rule earns <b>+0.918R</b> a trade over 157 trades, against "
           "<b>+0.153R</b> for the plain rule, and still <b>fails</b>: 2025 comes in below the bar. "
-          "Both live rules run at half size because of it.</p>"
+          "Both live rules run at the probation size, 2% of the notional a trade, because of "
+          "it.</p>"
           "<p><a href=\"state.html\">The sheet, in full</a></p></div>"
           "</div>"
         "</div>"
