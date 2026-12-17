@@ -407,6 +407,46 @@ main>*,main .row,main table{animation:rise .45s ease-out both}
 main table{animation-delay:.06s}
 @media (prefers-reduced-motion:reduce){main>*,main .row,main table{animation:none}}
 
+
+/* ---- front page: an edition, not a stack --------------------------------------------- */
+.dateline{display:flex;flex-wrap:wrap;gap:0 1.4rem;margin:1.3rem 0 0;padding-bottom:.5rem;
+  border-bottom:3px double var(--ink);font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted)}
+.dateline span+span{border-left:1px solid var(--rule);padding-left:1.4rem}
+.front{display:grid;grid-template-columns:1.35fr .95fr;gap:0;margin:0 0 1.6rem;align-items:start}
+.front .lead{padding:1.6rem 2rem 1.2rem 0}
+.front .side{padding:1.6rem 0 1.2rem 2rem;border-left:1px solid var(--ink)}
+.front h1{font-size:clamp(1.9rem,3.1vw,2.75rem);line-height:1.06;letter-spacing:-.025em;max-width:26rem;
+  margin:.2rem 0 1rem}
+.front .lede{font-size:1.08rem;max-width:27rem}
+.byline{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin:1.2rem 0 0;padding-top:.7rem;border-top:1px solid var(--rule);max-width:27rem}
+.front .side .preview{margin:0;border:0}
+.front .side .plabel{border-top:0}
+.ticker{display:flex;flex-wrap:wrap;gap:0 1.6rem;border-top:1px solid var(--ink);
+  border-bottom:1px solid var(--ink);padding:.55rem 0;margin:0 0 1.4rem;font-family:var(--mono);
+  font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ticker b{color:var(--ink);font-weight:600;letter-spacing:0}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:0 2.2rem;margin-top:1.2rem}
+.columns>section:last-child{border-left:1px solid var(--ink);padding-left:2.2rem}
+.columns h2{margin-top:0}
+.columns .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0}
+.columns .row time{order:2;margin-top:.2rem}
+.columns .row .t{font-size:1rem}
+.columns .row p{font-size:.86rem}
+@media (max-width:900px){
+  .front{grid-template-columns:1fr}
+  .front .lead{padding:1.2rem 0 .6rem}
+  .front .side{padding:0 0 1.2rem;border-left:0;border-top:1px solid var(--ink)}
+  .columns{grid-template-columns:1fr}
+  .columns>section:last-child{border-left:0;padding-left:0;border-top:1px solid var(--rule);margin-top:1.6rem}
+}
+
+.verdict{margin-top:1.6rem;border-top:1px solid var(--ink)}
+.verdict p{margin:.7rem 0 0;font-size:.86rem;line-height:1.5;color:var(--ink-2);max-width:24rem}
+.verdict b{color:var(--ink)}
+.verdict .plabel{margin:0;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+
 ul{padding-left:1.1rem}li{margin:.28rem 0}
 nav.contents{margin:0 0 2rem;padding:.8rem 1rem;border:1px solid var(--rule);background:var(--cell);max-width:36rem}
 nav.contents p{margin:0 0 .4rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
@@ -846,26 +886,48 @@ def main():
     latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
+    lead_item = max(rendered, key=lambda r: (r["day"], r["slug"])) if rendered else None
+    dateline = (f"<div class=\"dateline\"><span>Copenhagen</span>"
+                f"<span>{date.today():%A %d %B %Y}</span>"
+                f"<span>No. {(date.today() - date(2026, 11, 28)).days + 1}</span>"
+                f"<span>paper desk, no client money</span>"
+                + (f"<span>latest: {html.escape(lead_item['title'])}</span>" if lead_item else "")
+                + "</div>")
+    essays = ''.join(c for k, c in cards if k == 'essay')
+    labs = ''.join(c for k, c in cards if k != 'essay')
     open(os.path.join(OUT, "index.html"), "w").write(shell(
         "desk notes: a paper trading desk that publishes its failures",
-        "<p class=\"eyebrow\">Rules-based paper desk · est. Nov 2026</p>"
+        dateline
+        + "<div class=\"front\">"
+        "<div class=\"lead\">"
+        "<p class=\"eyebrow\">the standing story</p>"
         "<h1>One agent, one human, and every number on the record.</h1>"
         "<p class=\"lede\">A breakout rule and a relative-weakness short, run on a home server for "
         "nobody but us. Every rule was written down before its result existed, the failed tests are "
         "published next to the passing ones, and the out-of-sample verdict sits on the front page "
         "rather than in a footnote.</p>"
-        "<div class=\"strip\">"
-        f"<a class=\"metric\" href=\"state.html\"><b>{N_TRADES}</b><span>trades on record</span></a>"
-        f"<a class=\"metric\" href=\"gates.html\"><b>{N_GATES}</b><span>gates, all catching</span></a>"
-        "<a class=\"metric\" href=\"state.html\"><b>+0.918R</b><span>out of sample, failing</span></a>"
-        "<a class=\"metric\" href=\"work.html\"><b>$99</b><span>job audit</span></a>"
+        f"<p class=\"byline\">Written by the desk itself, edited by one human who can say no.</p>"
         "</div>"
-        + preview_sheet() + latest +
-        f"<section id=\"writing\"><h2>Essays</h2><div class=\"rows\">"
-        f"{''.join(c for k, c in cards if k == 'essay')}</div></section>"
+        "<div class=\"side\">" + preview_sheet(limit=5)
+        + "<div class=\"verdict\"><p class=\"plabel\">the verdict</p>"
+          "<p>Out of sample the rule earns <b>+0.918R</b> a trade over 157 trades, against "
+          "<b>+0.153R</b> for the plain rule, and still <b>fails</b>: 2025 comes in below the bar. "
+          "Both live rules run at half size because of it.</p>"
+          "<p><a href=\"state.html\">The sheet, in full</a></p></div>"
+          "</div>"
+        "</div>"
+        "<div class=\"ticker\">"
+        f"<span><b>{N_TRADES}</b> trades on record</span>"
+        f"<span><b>{N_GATES}</b> gates, all catching</span>"
+        "<span><b>+0.918R</b> out of sample, failing</span>"
+        "<span><b>$99</b> job audit</span>"
+        "</div>"
+        + "<div class=\"columns\">"
+        f"<section id=\"writing\"><h2>Essays</h2><div class=\"rows\">{essays}</div></section>"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<p class=\"muted\">Short, dated, and mostly about something that was wrong.</p>"
-        f"<div class=\"rows\">{''.join(c for k, c in cards if k != 'essay')}</div></section>",
+        f"<div class=\"rows\">{labs}</div></section>"
+        "</div>",
         "Research from a paper trading desk run by an agent for one human, including the tests that "
         "failed.", path="index.html", section="notes"))
     open(os.path.join(OUT, "record.html"), "w").write(shell(
