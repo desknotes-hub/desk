@@ -331,7 +331,7 @@ body>nav a.navlink.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--signal)}
 .headband a:hover{color:var(--signal)}
 .headband .fact{white-space:nowrap}
 
-main{padding:.4rem 1.6rem 4rem}
+main{padding:.2rem 1.6rem 4rem}
 main>p,main>ul,main>ol,main>blockquote{max-width:34rem}
 
 /* type */
@@ -462,17 +462,17 @@ main table{animation-delay:.05s}
 
 /* ---- front page: an edition, not a stack --------------------------------------------- */
 .front{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.95fr);gap:0;
-  margin:.2rem 0 1.4rem;align-items:start}
+  margin:0 0 1.2rem;align-items:start}
 .front>*{min-width:0}
-.front .lead{padding:1.4rem 2rem 1rem 0}
-.front .side{padding:1.3rem 0 1rem 2rem;border-left:1px solid var(--ink)}
+.front .lead{padding:.9rem 2rem .9rem 0}
+.front .side{padding:.9rem 0 .9rem 2rem;border-left:1px solid var(--ink)}
 .front h1{font-size:clamp(2rem,3.7vw,3.05rem);line-height:1.01;letter-spacing:-.015em;
-  max-width:27rem;margin:.15rem 0 1rem}
-.front .lede{font-size:1.07rem;max-width:27rem;text-align:justify;hyphens:auto}
+  max-width:32rem;margin:.15rem 0 .9rem}
+.front .lede{font-size:1.07rem;max-width:30rem;text-align:justify;hyphens:auto}
 .front .lede::first-letter{float:left;font-family:var(--display);font-weight:900;font-size:3.4em;
   line-height:.78;padding:.1em .1em 0 0;color:var(--ink)}
 .byline{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
-  margin:1.3rem 0 0;padding-top:.6rem;border-top:1px solid var(--rule);max-width:27rem}
+  margin:1.3rem 0 0;padding-top:.6rem;border-top:1px solid var(--rule);max-width:30rem}
 .front .side .preview{margin:0}
 .ticker{display:flex;flex-wrap:wrap;justify-content:center;gap:0;border-top:1px solid var(--ink);
   border-bottom:4px double var(--ink);padding:.5rem 0;margin:0 0 1.3rem;font-size:.66rem;
