@@ -1193,7 +1193,9 @@ def desk_line():
             when = date.fromisoformat(p.get("opened") or "").strftime("%-d %B")
         except Exception:
             when = "an unrecorded date"
-        lead = f"One position open: a {side} entered on {when}."
+        lead = (f"One position open: a {side} entered on {when}"
+                + (f", from the retired {p.get('rule')} rule and being managed to its stop or cap"
+                   if p.get("retired") else "") + ".")
     else:
         lead = f"{len(pos)} positions open."
 

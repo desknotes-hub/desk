@@ -38,7 +38,10 @@ COINS = {"BTCUSDT": "BTC-PERP", "ETHUSDT": "ETH-PERP", "SOLUSDT": "SOL-PERP",
          "NEARUSDT": "NEAR-PERP", "XRPUSDT": "XRP-PERP", "DOGEUSDT": "DOGE-PERP",
          "AVAXUSDT": "AVAX-PERP", "LINKUSDT": "LINK-PERP", "ADAUSDT": "ADA-PERP",
          "SUIUSDT": "SUI-PERP", "APTUSDT": "APT-PERP", "ARBUSDT": "ARB-PERP",
-         "BNBUSDT": "BNB-PERP"}
+         "BNBUSDT": "BNB-PERP",
+         # the three coins that actually produced the only signals in the last sixty days. ONE was the
+         # fourth and is not listed on Hyperliquid, so it stays in the research data and out of the desk.
+         "ALGOUSDT": "ALGO-PERP", "CRVUSDT": "CRV-PERP", "TRXUSDT": "TRX-PERP"}
 MARKET = "BTCUSDT"
 DRY = "--dry" in sys.argv
 
