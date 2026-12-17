@@ -262,217 +262,298 @@ fill="#fbfaf7" text-anchor="middle">dn</text>
 </svg>
 """
 
-CSS = """
-/* A spreadsheet, not a blog. Paper, ink, one red, one green, and a grid that behaves like cells.
-   Ink     #14110f   Paper #f7f2e8   Rule #d8d0be   Cell #efe8da
-   Signal  #a4262c  Ledger #24564a  Grid #ded7c6 */
+CSS = """/* A newspaper that keeps its books in a spreadsheet.
+   Playfair Display for the nameplate and headlines, EB Garamond for text, monospace for anything
+   that came out of a cell. Both faces are self-hosted, so no third party sees a reader.
+   Ink #14110f  Paper #f8f2e4  Rule #d6c9ad  Cell #eee4cf  Signal #a4262c  Ledger #24564a */
+@font-face{font-family:"Playfair";src:url("fonts/playfair.woff2") format("woff2");
+  font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Playfair";src:url("fonts/playfair-italic.woff2") format("woff2");
+  font-weight:400 900;font-style:italic;font-display:swap}
+@font-face{font-family:"EBGaramond";src:url("fonts/garamond.woff2") format("woff2");
+  font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"EBGaramond";src:url("fonts/garamond-italic.woff2") format("woff2");
+  font-weight:400 700;font-style:italic;font-display:swap}
 :root{
-  --ink:#14110f; --ink-2:#463f37; --muted:#6b6257;
-  --paper:#f7f2e8; --cell:#efe8da; --rule:#d8d0be; --grid:#e3ddcd;
+  --ink:#14110f; --ink-2:#40382f; --muted:#6b6257;
+  --paper:#f8f2e4; --cell:#eee4cf; --rule:#d6c9ad; --grid:#e8e0ce;
   --signal:#a4262c; --ledger:#24564a;
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --serif:ui-serif,Georgia,"Iowan Old Style","Times New Roman",serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --display:"Playfair","Bodoni MT",Didot,"Times New Roman",serif;
+  --serif:"EBGaramond",Georgia,"Iowan Old Style","Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,"DejaVu Sans Mono",monospace;
+  --page:60rem;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);font:17px/1.65 var(--serif);
-  background-color:var(--paper);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
-                   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:100% 2.25rem,2.25rem 100%;
-  background-position:0 -1px,0 0;
-  -webkit-font-smoothing:antialiased}
-body::before{content:"";display:block;height:5px;background:var(--ink)}
-main{max-width:62rem;margin:0 auto;padding:.2rem 1.2rem 4rem;background:var(--paper);
-  box-shadow:0 0 0 1px var(--rule),0 16px 40px rgba(20,17,15,.06)}
+body{margin:0;color:var(--ink);font:18px/1.62 var(--serif);background-color:var(--paper);
+  background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:2.4rem 100%;
+  -webkit-font-smoothing:antialiased;font-kerning:normal}
+body::before{content:"";display:block;height:6px;background:var(--ink)}
+
+/* the page column: one width for every band, so the rules line up from top to bottom */
+body>nav,.mast,.dateline,.headband,main,footer{max-width:var(--page);margin-left:auto;
+  margin-right:auto;background:var(--paper);border-left:1px solid var(--rule);
+  border-right:1px solid var(--rule)}
+body>nav{display:flex;align-items:center;padding:.95rem 1.6rem .7rem;
+  border-bottom:1px solid var(--rule);
+  font-family:var(--serif);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase}
+body>nav .brand{border:0;margin-right:auto;display:flex;align-items:center;gap:.6rem;
+  font-family:var(--display);font-weight:700;font-size:1rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ink)}
+body>nav .brand i{width:7px;height:7px;background:var(--signal);transform:rotate(45deg)}
+body>nav .spacer{display:none}
+body>nav a.navlink{border:0;color:var(--muted);padding:.2rem .9rem .1rem}
+body>nav a.navlink:first-of-type{padding-left:0}
+body>nav a.navlink+a.navlink{border-left:1px solid var(--rule)}
+body>nav a.navlink:hover{color:var(--ink)}
+body>nav a.navlink.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--signal)}
+
+/* masthead, front page only */
+.mast{padding:1.9rem 1.6rem .55rem;text-align:center;border-bottom:1px solid var(--ink)}
+.mast .orn{display:flex;justify-content:center;align-items:center;gap:.55rem;margin:0 0 .8rem}
+.mast .orn i{width:4px;height:4px;background:var(--ink);transform:rotate(45deg)}
+.mast .orn i:nth-child(2){width:8px;height:8px;background:var(--signal)}
+.nameplate{font-family:var(--display);font-weight:900;font-size:clamp(2.2rem,6.4vw,4.1rem);
+  line-height:.92;letter-spacing:.05em;text-transform:uppercase;margin:0;color:var(--ink)}
+.tagline{font-style:italic;font-size:1rem;color:var(--ink-2);margin:.6rem 0 0}
+.dateline{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .55rem;
+  margin:0 auto;padding:.45rem 1.6rem .55rem;border-bottom:4px double var(--ink);
+  font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.dateline span+span::before{content:"·";margin-right:.55rem;color:var(--muted)}
+
+/* section band, every inside page: where you are on the left, which day it is on the right */
+.headband{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+  padding:.55rem 1.6rem .5rem;border-bottom:4px double var(--ink);
+  font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.headband a{border:0;color:var(--muted);margin-right:1.1rem}
+.headband a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--signal)}
+.headband a:hover{color:var(--signal)}
+.headband .fact{white-space:nowrap}
+
+main{padding:.4rem 1.6rem 4rem}
 main>p,main>ul,main>ol,main>blockquote{max-width:34rem}
 
-/* tabs, the way a workbook has tabs */
-body>nav{max-width:62rem;margin:0 auto;display:flex;align-items:stretch;gap:0;
-  font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;
-  border-bottom:1px solid var(--ink);padding-top:0;background:var(--paper)}
-body>nav .brand{border:0;display:flex;align-items:center;gap:.55rem;margin-right:auto;
-  padding:.8rem .9rem .7rem .2rem;font-family:var(--serif);font-size:1.05rem;font-weight:700;
-  letter-spacing:-.01em;text-transform:none;color:var(--ink)}
-body>nav .brand i{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:50%;position:relative}
-body>nav .brand i::after{content:"";position:absolute;inset:4px 2px auto;border-top:1.5px dashed var(--signal)}
-body>nav .spacer{display:none}
-body>nav a.navlink{border:0;color:var(--muted);padding:.8rem .95rem .7rem;border:1px solid transparent;
-  border-bottom:0;position:relative;top:1px}
-body>nav a.navlink:hover{color:var(--ink);background:var(--cell)}
-body>nav a.navlink.on{color:var(--ink);background:var(--paper);border-color:var(--ink);
-  border-top:2px solid var(--signal)}
-
-.subnav{max-width:62rem;margin:0 auto;padding:.5rem 1.2rem;font-family:var(--mono);font-size:.68rem;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:var(--cell);
-  border-bottom:1px solid var(--rule)}
-.subnav a{border:0;color:var(--muted);margin-right:1.3rem}
-.subnav a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--signal)}
-.subnav a:hover{color:var(--signal)}
-
 /* type */
-h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.12;letter-spacing:-.02em}
-h1{font-size:clamp(1.8rem,3.2vw,2.4rem);margin:.4rem 0 .9rem;max-width:34rem}
-h2{font-size:1.18rem;margin:2.8rem 0 .6rem;max-width:34rem;font-family:var(--mono);
-  letter-spacing:.02em;text-transform:none;border-bottom:1px solid var(--ink);padding-bottom:.3rem}
-h3{font-size:1rem;margin:1.6rem 0 .3rem}
-.eyebrow,.kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--signal);margin:1.6rem 0 .7rem}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1;letter-spacing:-.005em}
+h1{font-size:clamp(1.9rem,3.4vw,2.6rem);margin:.5rem 0 .8rem;max-width:34rem}
+h2{font-size:1.3rem;margin:2.6rem 0 .6rem;max-width:34rem;border-bottom:1px solid var(--ink);
+  padding-bottom:.28rem;break-after:avoid}
+h3{font-size:1.06rem;margin:1.5rem 0 .25rem}
+.eyebrow,.kicker{font-size:.68rem;letter-spacing:.26em;text-transform:uppercase;color:var(--signal);
+  margin:1.5rem 0 .55rem}
 main>p:first-child,main>.hero>p:first-child,main>header>p:first-child{margin-top:.9rem}
-.lede{font-size:1.1rem;line-height:1.62;color:var(--ink-2);max-width:32rem}
+.lede{font-size:1.1rem;line-height:1.58;color:var(--ink-2);max-width:32rem}
 a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
 a:hover{color:var(--signal);border-bottom-color:var(--signal)}
 hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
 blockquote{margin:1.8rem 0;padding:.1rem 0 .1rem 1rem;border-left:3px solid var(--signal);
   color:var(--ink-2);font-style:italic}
-code{font-family:var(--mono);font-size:.85em;background:var(--cell);padding:.1em .35em}
-pre{background:var(--cell);border:1px solid var(--rule);padding:1rem;overflow-x:auto;font-size:.8rem}
+code{font-family:var(--mono);font-size:.82em;background:var(--cell);padding:.1em .35em}
+pre{background:var(--cell);border:1px solid var(--rule);padding:1rem;overflow-x:auto;font-size:.78rem}
 img{max-width:100%;height:auto}
 
+/* an essay body sets in two columns, like the page it is pretending to be */
+.prose{margin-top:.4rem}
+@media (min-width:1000px){
+  .prose{column-count:2;column-gap:2.6rem;column-rule:1px solid var(--rule);max-width:none}
+  .prose>table,.prose>pre,.prose>blockquote,.prose>nav,.prose>h1{column-span:all}
+  .prose p,.prose li{max-width:none}
+}
+
 /* the sheet band: values live in cells */
-.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));margin:1.6rem 0 0;
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));margin:1.4rem 0 0;
   border:1px solid var(--ink);background:var(--paper);font-family:var(--mono)}
-.strip>*{padding:.75rem .9rem;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid)}
+.strip>*{padding:.7rem .9rem;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid)}
 .strip>:last-child{border-right:0}
 @media (max-width:640px){.strip>:last-child:nth-child(odd){grid-column:1/-1}}
-.strip b{display:block;font-size:1.12rem;font-weight:600;letter-spacing:-.02em}
-.strip span{display:block;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:.15rem}
+.strip b{display:block;font-size:1.1rem;font-weight:600;letter-spacing:-.02em}
+.strip span{display:block;font-family:var(--serif);font-size:.6rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin-top:.15rem}
 .strip .up b{color:var(--ledger)}.strip .down b{color:var(--signal)}
 a.metric{border:0;color:inherit;display:block;background:var(--paper)}
 a.metric:hover{background:var(--cell)}
 a.metric:hover b{color:var(--signal)}
 
-.tag{display:inline-block;font-family:var(--mono);font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;
-  padding:.08rem .4rem;border:1px solid var(--rule);color:var(--ink-2);background:var(--paper)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:.06rem .38rem;border:1px solid var(--rule);color:var(--ink-2);
+  background:var(--paper)}
 .tag.up{color:var(--ledger);border-color:var(--ledger)}
 .tag.down{color:var(--signal);border-color:var(--signal)}
 .muted{color:var(--muted)}
-header.post{margin-top:1.4rem}
-header.post .kicker{margin-bottom:.5rem}
-.meta{font-family:var(--mono);font-size:.72rem;letter-spacing:.02em;color:var(--muted);
-  margin:.1rem 0 1.8rem;max-width:34rem}
+header.post{margin-top:1.5rem;padding-bottom:.9rem;border-bottom:4px double var(--ink);max-width:36rem}
+header.post .kicker{margin:0 0 .5rem}
+header.post h1{margin:.1rem 0 .7rem}
+.meta{font-family:var(--serif);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin:.1rem 0 0;max-width:34rem}
 .post-nav{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:3rem 0 0;padding-top:1.2rem;
-  border-top:1px solid var(--ink);font-family:var(--mono);font-size:.72rem}
-.post-nav a{border:0;display:block}
-.post-nav a span{display:block;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+  border-top:4px double var(--ink);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.post-nav a{border:0;display:block;letter-spacing:0;text-transform:none;font-size:1rem;
+  font-family:var(--display);font-weight:700;margin-top:.2rem}
+.post-nav a span{display:block;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:.2rem}
 .post-nav a.next{text-align:right}
 .mono{font-family:var(--mono)}
 
 /* one grid, both axes, like a real sheet */
-table{border-collapse:collapse;width:100%;margin:1.4rem 0;font-family:var(--mono);font-size:.8rem;
-  font-variant-numeric:tabular-nums;background:var(--paper);border:1px solid var(--ink);table-layout:auto}
-th,td{padding:.5rem .6rem;text-align:right;border:1px solid var(--grid);white-space:normal;vertical-align:top}
+table{border-collapse:collapse;width:100%;margin:1.4rem 0;font-family:var(--mono);font-size:.78rem;
+  font-variant-numeric:tabular-nums;background:var(--paper);border:1px solid var(--ink);
+  table-layout:auto}
+th,td{padding:.48rem .6rem;text-align:right;border:1px solid var(--grid);white-space:normal;
+  vertical-align:top}
 table.state td,table.state th,table.mini td,table.mini th{white-space:nowrap;vertical-align:middle}
+table.state{font-size:.74rem}
+table.state td,table.state th{padding:.42rem .45rem}
 table:not(.state):not(.mini) td:nth-child(2){white-space:nowrap;text-align:right}
 table:not(.state):not(.mini) td:last-child,table:not(.state):not(.mini) th:last-child{text-align:left}
-footer .status{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
-thead th{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
-  font-weight:600;background:var(--cell);border-bottom:1px solid var(--ink)}
-td:first-child,th:first-child{text-align:left;font-family:var(--sans);font-weight:600}
+footer .status{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+  margin:0 0 .5rem;font-family:var(--serif)}
+thead th{font-family:var(--serif);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);font-weight:600;background:var(--cell);border-bottom:1px solid var(--ink)}
+td:first-child,th:first-child{text-align:left;font-family:var(--serif);font-weight:600;font-size:.86rem}
 tbody tr:nth-child(even){background:rgba(20,17,15,.022)}
 tbody tr:hover{background:rgba(164,38,44,.06)}
-/* the row-number gutter and the column letters, added by the table builders */
 th.x,td.x{width:2.2rem;text-align:center;color:var(--muted);background:var(--cell);
-  font-size:.62rem;border-right:1px solid var(--ink)}
-th.letters{font-size:.6rem;letter-spacing:.16em;color:var(--muted)}
+  font-size:.6rem;border-right:1px solid var(--ink)}
+th.letters{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;color:var(--muted)}
 table.state td:nth-child(5),table.state th:nth-child(5){text-align:left}
 
-/* index rows read like records, not cards */
-.rows{margin:1rem 0 0;border-top:1px solid var(--ink)}
-.row{display:grid;grid-template-columns:6.5rem 1fr;gap:.1rem 1.1rem;padding:.75rem .2rem;
-  border-bottom:1px solid var(--grid);border-left:0}
-.row:nth-child(even){background:rgba(20,17,15,.022)}
-.row:hover{background:rgba(164,38,44,.06)}
-.row time{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.03em}
-.row .t{font-family:var(--serif);font-size:1.05rem;font-weight:700;display:block;letter-spacing:-.01em}
+/* index rows read like records, not cards: one hairline between, never two */
+.rows{margin:.4rem 0 0}
+.row{display:grid;grid-template-columns:5.6rem 1fr;gap:.1rem 1.1rem;padding:.8rem .1rem;
+  border-bottom:1px solid var(--grid);border-left:0;border-top:0}
+.row:hover{background:rgba(164,38,44,.05)}
+.row time{font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.03em}
+.row .t{font-family:var(--display);font-size:1.1rem;font-weight:700;display:block;line-height:1.2}
 .row:hover .t{color:var(--signal)}
-.row p{margin:.15rem 0 0;font-size:.9rem;line-height:1.5;color:var(--ink-2);max-width:36rem}
-.row .kind{font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--signal)}
+.row p{margin:.2rem 0 0;font-size:.95rem;line-height:1.45;color:var(--ink-2);max-width:36rem}
+.row .kind{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--signal)}
 
 /* formula bar: what the sheet is currently showing, in the sheet's own voice */
-.formula{display:flex;align-items:center;gap:.6rem;margin:1.2rem 0 0;padding:.45rem .7rem;
-  border:1px solid var(--ink);background:var(--cell);font-family:var(--mono);font-size:.74rem}
+.formula{display:flex;align-items:center;gap:.6rem;margin:1.2rem 0 0;padding:.42rem .7rem;
+  border:1px solid var(--ink);background:var(--cell);font-family:var(--mono);font-size:.72rem}
 .formula .fx{color:var(--signal);border-right:1px solid var(--rule);padding-right:.6rem}
 .formula .cellref{color:var(--muted);border-right:1px solid var(--rule);padding-right:.6rem}
 .formula .expr{color:var(--ink-2);overflow-x:auto;white-space:nowrap}
 @media (max-width:640px){.formula{flex-wrap:wrap}.formula .expr{white-space:normal;overflow:visible;font-size:.7rem}}
 
-/* the home page shows the actual sheet, in miniature */
-.preview{margin:2.2rem 0 1rem;border:1px solid var(--ink);background:var(--paper)}
-.plabel{margin:0;padding:.45rem .8rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink);background:var(--cell)}
-.preview table{margin:0;border:0;font-size:.78rem}
-.preview .muted{margin:0;padding:.5rem .8rem;font-size:.8rem;border-top:1px solid var(--grid)}
+/* the market table on the front page: no scrolling, so nothing is hidden off the edge */
+.preview{margin:0 0 1.4rem;background:var(--paper)}
+.plabel{margin:0;padding:0 0 .35rem;font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--muted);border-bottom:1px solid var(--ink)}
+.preview table{margin:0;border:0;border-bottom:1px solid var(--ink);font-size:.72rem;
+  table-layout:fixed;width:100%}
+.preview th,.preview td{padding:.34rem .3rem;border:0;border-bottom:1px solid var(--grid)}
+.preview thead th{background:none;border-bottom:0;font-size:.52rem;letter-spacing:.14em}
+.preview th.x,.preview td.x{width:1.5rem;padding-left:0;border:0;background:none}
+/* explicit widths, because table-layout:fixed otherwise splits the row into equal fifths and the
+   instrument name runs into its own closing price */
+.preview th:nth-child(2){width:30%}
+.preview th:nth-child(3){width:23%}
+.preview th:nth-child(4){width:21%}
+.preview td:nth-child(2){font-family:var(--serif);font-weight:600;font-size:.82rem}
+.preview .muted{margin:0;padding:.5rem 0 0;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
 
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-main>*,main .row,main table{animation:rise .45s ease-out both}
-main table{animation-delay:.06s}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+main>*,main .row,main table{animation:rise .4s ease-out both}
+main table{animation-delay:.05s}
 @media (prefers-reduced-motion:reduce){main>*,main .row,main table{animation:none}}
 
 
 /* ---- front page: an edition, not a stack --------------------------------------------- */
-.dateline{display:flex;flex-wrap:wrap;gap:0 1.4rem;margin:1.3rem 0 0;padding-bottom:.5rem;
-  border-bottom:3px double var(--ink);font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--muted)}
-.dateline span+span{border-left:1px solid var(--rule);padding-left:1.4rem}
-.front{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.95fr);gap:0;margin:0 0 1.6rem;align-items:start}
+.front{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.95fr);gap:0;
+  margin:.2rem 0 1.4rem;align-items:start}
 .front>*{min-width:0}
-.preview{overflow-x:auto}
-.front .lead{padding:1.6rem 2rem 1.2rem 0}
-.front .side{padding:1.6rem 0 1.2rem 2rem;border-left:1px solid var(--ink)}
-.front h1{font-size:clamp(1.9rem,3.1vw,2.75rem);line-height:1.06;letter-spacing:-.025em;max-width:26rem;
-  margin:.2rem 0 1rem}
-.front .lede{font-size:1.08rem;max-width:27rem}
-.byline{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--muted);margin:1.2rem 0 0;padding-top:.7rem;border-top:1px solid var(--rule);max-width:27rem}
-.front .side .preview{margin:0;border:0}
-.front .side .plabel{border-top:0}
-.ticker{display:flex;flex-wrap:wrap;gap:0 1.6rem;border-top:1px solid var(--ink);
-  border-bottom:1px solid var(--ink);padding:.55rem 0;margin:0 0 1.4rem;font-family:var(--mono);
-  font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.front .lead{padding:1.4rem 2rem 1rem 0}
+.front .side{padding:1.3rem 0 1rem 2rem;border-left:1px solid var(--ink)}
+.front h1{font-size:clamp(2rem,3.7vw,3.05rem);line-height:1.01;letter-spacing:-.015em;
+  max-width:27rem;margin:.15rem 0 1rem}
+.front .lede{font-size:1.07rem;max-width:27rem;text-align:justify;hyphens:auto}
+.front .lede::first-letter{float:left;font-family:var(--display);font-weight:900;font-size:3.4em;
+  line-height:.78;padding:.1em .1em 0 0;color:var(--ink)}
+.byline{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+  margin:1.3rem 0 0;padding-top:.6rem;border-top:1px solid var(--rule);max-width:27rem}
+.front .side .preview{margin:0}
+.ticker{display:flex;flex-wrap:wrap;justify-content:center;gap:0;border-top:1px solid var(--ink);
+  border-bottom:4px double var(--ink);padding:.5rem 0;margin:0 0 1.3rem;font-size:.66rem;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.ticker span{padding:0 1.1rem}
+.ticker span+span{border-left:1px solid var(--rule)}
 .ticker b{color:var(--ink);font-weight:600;letter-spacing:0}
-.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.2rem;margin-top:1.2rem}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2.4rem;
+  margin-top:.4rem}
 .columns>*{min-width:0}
-.columns>section:last-child{border-left:1px solid var(--ink);padding-left:2.2rem}
-.columns h2{margin-top:0}
+.columns>section:last-child{border-left:1px solid var(--ink);padding-left:2.4rem}
+.columns h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);border-bottom:0;
+  font-size:1rem;letter-spacing:.2em;text-transform:uppercase}
 .columns .row{grid-template-columns:1fr;gap:.05rem;padding:.7rem 0}
 .columns .row time{order:2;margin-top:.2rem}
-.columns .row .t{font-size:1rem}
-.columns .row p{font-size:.86rem}
-@media (max-width:900px){
-  .front{grid-template-columns:1fr}
-  .front .lead{padding:1.2rem 0 .6rem}
-  .front .side{padding:0 0 1.2rem;border-left:0;border-top:1px solid var(--ink)}
-  .columns{grid-template-columns:1fr}
-  .columns>section:last-child{border-left:0;padding-left:0;border-top:1px solid var(--rule);margin-top:1.6rem}
-}
+.columns .row .t{font-size:1.06rem}
+.columns .row p{font-size:.9rem;max-width:none}
+.columns .dept-note{margin:.2rem 0 .1rem;font-size:.86rem;color:var(--muted);font-style:italic}
 
-.verdict{margin-top:1.6rem;border-top:1px solid var(--ink)}
-.verdict p{margin:.7rem 0 0;font-size:.86rem;line-height:1.5;color:var(--ink-2);max-width:24rem}
+/* the verdict is an editorial note, not a callout box */
+.verdict{margin-top:1.6rem;border-top:3px solid var(--ink);padding-top:.4rem}
+.verdict p{margin:.6rem 0 0;font-size:.9rem;line-height:1.5;color:var(--ink-2);max-width:24rem}
 .verdict b{color:var(--ink)}
-.verdict .plabel{margin:0;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+.verdict .plabel{border-bottom:0;padding-bottom:0}
 
 ul{padding-left:1.1rem}li{margin:.28rem 0}
-nav.contents{margin:0 0 2rem;padding:.8rem 1rem;border:1px solid var(--rule);background:var(--cell);max-width:36rem}
-nav.contents p{margin:0 0 .4rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-nav.contents a{display:block;border:0;font-family:var(--sans);font-size:.9rem}
+nav.contents{margin:1.4rem 0 1.8rem;padding:.7rem 1rem;border:1px solid var(--rule);
+  background:var(--cell);max-width:34rem}
+nav.contents p{margin:0 0 .35rem;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted)}
+nav.contents a{display:block;border:0;font-size:.95rem}
 
-footer{max-width:62rem;margin:0 auto;padding:1.4rem 1.2rem 2.6rem;border-top:1px solid var(--ink);
-  color:var(--muted);font-family:var(--mono);font-size:.72rem}
+footer{padding:1.2rem 1.6rem 2.4rem;border-top:4px double var(--ink);color:var(--muted);
+  font-size:.72rem}
 footer p{margin:.25rem 0}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:1rem;top:1rem;background:var(--ink);color:var(--paper);padding:.5rem .8rem;z-index:50}
 
-@media (max-width:640px){
-  body{font-size:16px}
-  body>nav{flex-wrap:wrap;padding:.7rem .8rem 0}
-  body>nav .brand{flex-basis:100%;padding-bottom:.5rem}
-  body>nav a.navlink{padding:.45rem .6rem;font-size:.68rem}
+@media (max-width:900px){
+  .front{grid-template-columns:1fr}
+  .front .lead{padding:1.2rem 0 .6rem}
+  .front .side{padding:0 0 1rem;border-left:0;border-top:1px solid var(--ink);margin-top:.6rem}
+  .columns{grid-template-columns:1fr}
+  .columns>section:last-child{border-left:0;padding-left:0;border-top:1px solid var(--rule);
+    margin-top:1.6rem;padding-top:.2rem}
+}
+
+@media (max-width:900px){
+  body{font-size:16.5px}
+  body>nav{flex-wrap:wrap;padding:.8rem .8rem .5rem;font-size:.64rem;letter-spacing:.16em}
+  body>nav .brand{flex-basis:100%;padding-bottom:.45rem;font-size:.9rem}
+  body>nav a.navlink{padding:.15rem .55rem .1rem}
+  .mast{padding:1.3rem .8rem .5rem}
+  .nameplate{letter-spacing:.03em}
+  /* stacked, because a wrapped separator leaves a dot stranded at the start of a line */
+  .dateline{flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .8rem .5rem;
+    font-size:.6rem;letter-spacing:.14em}
+  .dateline span+span::before{content:none}
+  .headband{padding:.45rem .8rem;font-size:.58rem;letter-spacing:.12em}
+  .headband a{margin-right:.7rem}
+  .headband .fact{display:none}
   main{padding:0 .8rem 2.6rem}
   .strip>*{padding:.6rem .7rem}
-  table{display:block;overflow-x:auto}
-  th,td{padding:.42rem .45rem;font-size:.74rem}
+  /* every table restacks into records; a scroll container on a 390px screen hides the last column */
+  table{display:block;border:0;background:none}
+  thead{display:none}
+  tbody{display:block}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:.15rem .9rem;border:1px solid var(--ink);
+    background:var(--paper);padding:.7rem .8rem;margin:0 0 .7rem}
+  tr:nth-child(even){background:var(--cell)}
+  td{display:flex;flex-direction:column;align-items:flex-start;border:0;padding:0;
+    text-align:left;white-space:normal;font-size:.78rem;font-family:var(--mono)}
+  td::before{content:attr(data-label);font-family:var(--serif);font-size:.54rem;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:.05rem}
+  td:first-child{grid-column:1/-1;font-family:var(--display);font-size:1rem;font-weight:700;
+    border-bottom:1px solid var(--rule);padding-bottom:.3rem;margin-bottom:.25rem}
+  td:first-child::before{display:none}
+  /* the second column is nowrap on desktop, to keep a number on one line; on a phone that is what
+     pushed the record off the screen */
+  table:not(.state):not(.mini) td:nth-child(2){white-space:normal;text-align:left}
+  th{padding:.4rem .45rem;font-size:.72rem}
   /* the data tables restack as rows: no horizontal scrolling to read a number */
   table.state,table.mini{display:block;border:0;background:none}
   table.state thead,table.mini thead{display:none}
@@ -481,17 +562,34 @@ footer p{margin:.25rem 0}
     border:1px solid var(--ink);background:var(--paper);padding:.7rem .8rem;margin:0 0 .7rem}
   table.state tr:nth-child(even),table.mini tr:nth-child(even){background:var(--cell)}
   table.state td,table.mini td{display:flex;flex-direction:column;align-items:flex-start;
-    border:0;padding:0;white-space:normal;text-align:left;font-size:.8rem}
+    border:0;padding:0;white-space:normal;text-align:left;font-size:.78rem}
   table.state td::before,table.mini td::before{content:attr(data-label);font-family:var(--mono);
-    font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.1rem}
+    font-size:.54rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    margin-bottom:.1rem}
   table.state td.x,table.mini td.x{display:none}
   table.state td:nth-child(2),table.mini td:nth-child(2){grid-column:1/-1;font-size:1rem;
     padding-bottom:.35rem;border-bottom:1px solid var(--rule);margin-bottom:.3rem}
   table.state td:nth-child(3){grid-column:1/-1}
   table.state td:nth-child(3)::before{display:none}
-  .row{grid-template-columns:1fr}
-}
-"""
+  /* the front-page market table stays a table on a phone: four columns fit, so it does not need
+     to restack into five cards */
+  .preview table.mini{display:table;border:0}
+  .preview table.mini thead{display:table-header-group}
+  .preview table.mini tbody{display:table-row-group}
+  .preview table.mini tr{display:table-row;border:0;background:none;padding:0;margin:0}
+  .preview table.mini tr:nth-child(even){background:rgba(20,17,15,.022)}
+  .preview table.mini td{display:table-cell;border:0;border-bottom:1px solid var(--grid);
+    padding:.34rem .25rem;font-size:.7rem;text-align:right;white-space:nowrap}
+  .preview table.mini td::before{content:none}
+  .preview table.mini td.x,.preview table.mini th.x{display:none}
+  .preview table.mini td:nth-child(2){text-align:left;font-size:.78rem}
+  .preview th,.preview td{padding:.3rem .2rem}
+  .row{grid-template-columns:1fr;padding:.7rem 0}
+  .row time{order:2;margin-top:.25rem}
+  .ticker{font-size:.6rem;letter-spacing:.1em}
+  .ticker span{padding:0 .7rem}
+  header.post{border-bottom-width:3px}
+}"""
 
 
 
@@ -535,9 +633,14 @@ def md(text):
                 rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
                 i += 1
             head, body = rows[0], [r for r in rows[2:] if r and any(r)]
+            # data-label on every cell: on a phone the table restacks into records, and a value
+            # with no column name above it is unreadable there.
             out.append("<table><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head)
                        + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body)
+                       + "".join("<tr>" + "".join(
+                           f'<td data-label="{html.escape(head[j], quote=True)}">{inline(c)}</td>'
+                           if j < len(head) else f"<td>{inline(c)}</td>"
+                           for j, c in enumerate(r)) + "</tr>" for r in body)
                        + "</tbody></table>")
             continue
         m = re.match(r"^(#{1,4})\s+(.*)$", ln)
@@ -621,11 +724,11 @@ def record_page():
     lastnote = (f" Last ledger activity {last}." if last and last != asof else "")
 
     def row(r, date_col):
-        return (f"<tr><td class=\"d\">{html.escape(r.get('opened',''))}</td>"
-                f"<td>{html.escape(r.get('strategy',''))}</td>"
-                f"<td>{html.escape(r.get('side',''))}</td>"
-                f"<td class=\"r\">{f(r['R'])}</td>"
-                f"<td>{html.escape(r.get('exit_reason','') or '')}</td></tr>")
+        return (f"<tr><td class=\"d\" data-label=\"opened\">{html.escape(r.get('opened',''))}</td>"
+                f"<td data-label=\"rule\">{html.escape(r.get('strategy',''))}</td>"
+                f"<td data-label=\"side\">{html.escape(r.get('side',''))}</td>"
+                f"<td class=\"r\" data-label=\"R\">{f(r['R'])}</td>"
+                f"<td data-label=\"exit\">{html.escape(r.get('exit_reason','') or '')}</td></tr>")
 
     body = [
         "<header class=\"post\"><p class=\"kicker\">the record</p><h1>The record</h1>",
@@ -635,28 +738,31 @@ def record_page():
         "that lost. There are no prices, no position sizes and no balances on this page, by design: "
         "what is worth publishing is the shape of the record, not the book.</p>",
         "<h2>What the record adds up to</h2>",
-        "<table><tr><th>closed trades</th><th>win rate</th><th>average</th><th>total</th></tr>",
-        f"<tr><td>{len(closed)}</td><td>{100 * wins / len(closed):.0f}%</td>"
-        f"<td>{avg:+.2f}R</td><td>{total:+.2f}R</td></tr></table>",
+        "<table><thead><tr><th>closed trades</th><th>win rate</th><th>average</th><th>total</th></tr></thead><tbody>",
+        f"<tr><td data-label=\"closed trades\">{len(closed)}</td>"
+        f"<td data-label=\"win rate\">{100 * wins / len(closed):.0f}%</td>"
+        f"<td data-label=\"average\">{avg:+.2f}R</td>"
+        f"<td data-label=\"total\">{total:+.2f}R</td></tr></tbody></table>",
         "<p class=\"meta\">A win rate on a handful of trades is noise, and the average is dominated by "
         "one short that ran. The number that matters is not on this page yet: fifteen closed trades "
         "per live rule.</p>",
         "<h2>Closed trades</h2>",
-        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>exit</th></tr>",
+        "<table><thead><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>exit</th></tr></thead><tbody>",
         "".join(row(r, "opened") for r in sorted(closed, key=lambda r: r.get("opened") or "")),
-        "</table>",
+        "</tbody></table>",
         "<h2>Open</h2>",
-        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>state</th></tr>",
-        "".join(f"<tr><td>{html.escape(r.get('opened',''))}</td>"
-                f"<td>{html.escape(r.get('strategy',''))}</td>"
-                f"<td>{html.escape(r.get('side',''))}</td><td>open</td></tr>" for r in openn),
-        "</table>",
+        "<table><thead><tr><th>opened</th><th>rule</th><th>side</th><th>state</th></tr></thead><tbody>",
+        "".join(f"<tr><td data-label=\"opened\">{html.escape(r.get('opened',''))}</td>"
+                f"<td data-label=\"rule\">{html.escape(r.get('strategy',''))}</td>"
+                f"<td data-label=\"side\">{html.escape(r.get('side',''))}</td>"
+                f"<td data-label=\"state\">open</td></tr>" for r in openn),
+        "</tbody></table>",
         "<h2>Cancelled before entry</h2>",
         "<p>The gate and the rules stop more trades than they place. Cancelled orders are part of the "
         "record, so they are listed rather than quietly dropped.</p>",
-        "<table><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>reason</th></tr>",
+        "<table><thead><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>reason</th></tr></thead><tbody>",
         "".join(row(r, "opened") for r in cancelled),
-        "</table>",
+        "</tbody></table>",
         "<h2>How to read R</h2>",
         "<p>One R is the amount risked on the trade, so +2.00R means the trade made twice what it "
         "risked and -1.00R means it lost the full amount risked. Size is set per trade as a percentage "
@@ -669,22 +775,46 @@ def record_page():
     return "\n".join(body)
 
 
-TABS = {
-    "desk": ("state", "record"),
-    "evidence": ("gates", "about"),
-    "work": ("work", "about"),
+SECTIONS = {
+    "desk": ("the desk", ("state", "record")),
+    "evidence": ("the evidence", ("gates", "about")),
+    "work": ("work", ()),
+    "notes": ("notes and essays", ()),
 }
 
 
-def tabs_for(section, up):
-    """Secondary navigation inside a section, so the top bar stays at four items instead of seven.
-    Seven flat links was the thing that made the site feel like a folder listing."""
-    items = TABS.get(section)
-    if not items:
-        return ""
-    return "<div class=\"subnav\">" + "".join(
-        f"<a class=\"{'on' if page == items[0] else ''}\" href=\"{up}{page}.html\">{page}</a>"
-        for page in items) + "</div>"
+def issue_no():
+    """Days since the first edition. The front page used to carry five facts in one flex row and
+    wrapped into a wonky block, so the issue number now lives in a single line with the rest."""
+    return (date.today() - date(2026, 11, 28)).days + 1
+
+
+def headband(section, up, path):
+    """Where you are on the left, which day this is on the right, in one ruled band.
+
+    This replaced a second strip of tabs underneath the navigation. Two bars of navigation and a
+    gap between them read as a dashboard; one band that names the section reads as a newspaper."""
+    label, tabs = SECTIONS.get(section, ("", ()))
+    here = os.path.basename(path).replace(".html", "") or "index"
+    left = ("<span class=\"tabs\">" + "".join(
+        f"<a class=\"{'on' if here == p else ''}\" href=\"{up}{p}.html\">{p}</a>"
+        for p in tabs) + "</span>") if tabs else f"<span class=\"tabs\">{label}</span>"
+    return (f"<div class=\"headband\">{left}"
+            f"<span class=\"fact\">Copenhagen &middot; {date.today():%d %b %Y}"
+            f" &middot; No. {issue_no()}</span></div>")
+
+
+def masthead():
+    """The front page gets the paper's face: nameplate, one line of motto, one dateline."""
+    d = date.today()
+    return ('<header class="mast">'
+            '<span class="orn"><i></i><i></i><i></i></span>'
+            '<p class="nameplate">The Desk Notes</p>'
+            '<p class="tagline">A paper trading desk, published while it is still wrong</p>'
+            '</header>'
+            f'<p class="dateline"><span>Copenhagen, {d:%A} {d.day} {d:%B %Y}</span>'
+            f'<span>No. {issue_no()}</span>'
+            '<span>paper desk, no client money</span></p>')
 
 
 def counts():
@@ -708,7 +838,8 @@ def counts():
 CSS_HASH = ""  # set in main() from the stylesheet contents, see the link tag below
 
 
-def shell(title, body, desc="", up="", path="", kind="website", day=None, section=""):
+def shell(title, body, desc="", up="", path="", kind="website", day=None, section="",
+          front=False):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
     the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
     location from the site root, used for the canonical URL and the share cards."""
@@ -726,6 +857,10 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             f"<title>{title_e}</title>"
             f"<link rel=\"canonical\" href=\"{url}\">"
             f"<link rel=\"icon\" href=\"{up}favicon.svg\" type=\"image/svg+xml\">"
+            f"<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin"
+            f" href=\"{up}fonts/playfair.woff2\">"
+            f"<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin"
+            f" href=\"{up}fonts/garamond.woff2\">"
             f"<link rel=\"stylesheet\" href=\"{up}style.css?v={CSS_HASH}\">"
             f"<link rel=\"alternate\" type=\"application/rss+xml\" title=\"desk notes\""
             f" href=\"{SITE_URL}/feed.xml\">"
@@ -744,7 +879,8 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             f"<meta name=\"twitter:image\" content=\"{img}\">"
             f"</head>"
             f"<body><a class=\"skip\" href=\"#main\">skip to content</a>"
-            f"<nav><a class=\"brand\" href=\"{up}index.html\"><i></i>desk notes</a>"
+            f"<nav><a class=\"brand\" href=\"{up}index.html\"><i></i>"
+            + ("" if front else "desk notes") + "</a>"
             f"<span class=\"spacer\"></span>"
             + "".join(
                 f"<a class=\"navlink{' on' if section == sec else ''}\" href=\"{up}{href}\">"
@@ -756,7 +892,7 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
                     ("work", "work", "work.html"),
                 ))
             + "</nav>"
-            + (tabs_for(section, up) if section else "")
+            + (masthead() if front else (headband(section, up, path) if section else ""))
             + f"<main id=\"main\">{body}</main>"
             f"<footer><p class=\"status\">sheet 1 of 1 · {date.today():%d %b %Y} · all figures derived</p>"
             f"<p>A paper trading desk on a home server, written up as it happens. Nothing here "
@@ -806,16 +942,18 @@ def preview_sheet(limit=4):
         tag = "up" if r["above"] else "flat"
         label = "above" if r["above"] else "waiting"
         rows.append(f"<tr><td class=\"x\">{i}</td>"
-                    f"<td data-label=\"instrument\"><strong>{r['sym']}</strong></td>"
+                    f"<td data-label=\"instrument\">{r['sym']}</td>"
                     f"<td data-label=\"close\">{r['close']:,.2f}</td>"
                     f"<td data-label=\"rule state\"><span class=\"tag {tag}\">{label}</span></td>"
-                    f"<td data-label=\"to trigger\">{r['to_trigger']:+.1f}%</td>"
-                    f"<td data-label=\"20d high\">{r['high20']:,.2f}</td></tr>")
+                    f"<td data-label=\"to trigger\">{r['to_trigger']:+.1f}%</td></tr>")
     if not rows:
         return ""
+    # Four columns, not six: the sidebar is 360px wide and a sixth column pushed the last of it off
+    # the edge, which is why the block carried a horizontal scrollbar. The 20-day high lives on the
+    # state page, with the price line it belongs to.
     return ("<div class=\"preview\"><p class=\"plabel\">the sheet, today</p>"
             "<table class=\"mini\"><thead><tr><th class=\"x\"></th><th>instrument</th>"
-            "<th>close</th><th>rule state</th><th>to trigger</th><th>20d high</th></tr></thead>"
+            "<th>close</th><th>rule state</th><th>trigger</th></tr></thead>"
             f"<tbody>{''.join(rows)}</tbody></table>"
             f"<p class=\"muted\"><a href=\"state.html\">all five, with the 60-day price line"
             f"</a></p></div>")
@@ -837,6 +975,16 @@ def main():
     global CSS_HASH
     CSS_HASH = hashlib.sha256(CSS.encode()).hexdigest()[:8]
     open(os.path.join(OUT, "favicon.svg"), "w").write(FAVICON)
+    # The two faces ship with the site rather than being fetched from a font CDN: this page argues
+    # that nobody gets to watch the reader, and a Google Fonts request would be the first exception.
+    fonts = os.path.join(BASE, "assets", "fonts")
+    os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)
+    for name in os.listdir(fonts) if os.path.isdir(fonts) else []:
+        if name.endswith((".woff2", ".txt")):
+            with open(os.path.join(fonts, name), "rb") as f:
+                data = f.read()
+            with open(os.path.join(OUT, "fonts", name), "wb") as f:
+                f.write(data)
     if os.path.exists(OG_IMAGE):
         with open(OG_IMAGE, "rb") as f:
             data = f.read()
@@ -895,7 +1043,8 @@ def main():
             p["title"],
             f"<header class=\"post\"><p class=\"kicker\">{p['kind']}</p>"
             f"<h1>{html.escape(p['title'])}</h1>"
-            f"<p class=\"meta\">{byline(p)}</p></header>{contents}{body_html}{post_nav}",
+            f"<p class=\"meta\">{byline(p)}</p></header>{contents}"
+            f"<div class=\"prose\">{body_html}</div>{post_nav}",
             p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"], section="notes"))
         cards.append((p["kind"],
                       f"<a class=\"row\" href=\"notes/{p['slug']}.html\">"
@@ -910,21 +1059,13 @@ def main():
     latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
-    lead_item = max(rendered, key=lambda r: (r["day"], r["slug"])) if rendered else None
-    dateline = (f"<div class=\"dateline\"><span>Copenhagen</span>"
-                f"<span>{date.today():%A %d %B %Y}</span>"
-                f"<span>No. {(date.today() - date(2026, 11, 28)).days + 1}</span>"
-                f"<span>paper desk, no client money</span>"
-                + (f"<span>latest: {html.escape(lead_item['title'])}</span>" if lead_item else "")
-                + "</div>")
     essays = ''.join(c for k, c in cards if k == 'essay')
     labs = ''.join(c for k, c in cards if k != 'essay')
     open(os.path.join(OUT, "index.html"), "w").write(shell(
         "desk notes: a paper trading desk that publishes its failures",
-        dateline
-        + "<div class=\"front\">"
+        "<div class=\"front\">"
         "<div class=\"lead\">"
-        "<p class=\"eyebrow\">the standing story</p>"
+        "<p class=\"eyebrow\">the lead story</p>"
         "<h1>One agent, one human, and every number on the record.</h1>"
         "<p class=\"lede\">A breakout rule and a relative-weakness short, run on a home server for "
         "nobody but us. Every rule was written down before its result existed, the failed tests are "
@@ -953,21 +1094,21 @@ def main():
         f"<div class=\"rows\">{labs}</div></section>"
         "</div>",
         "Research from a paper trading desk run by an agent for one human, including the tests that "
-        "failed.", path="index.html", section="notes"))
+        "failed.", path="index.html", section="notes", front=True))
     open(os.path.join(OUT, "record.html"), "w").write(shell(
         "The record", record_page(),
         "Every trade the desk has taken, in risk units, including the losers and the cancelled orders.",
         path="record.html", section="desk"))
     open(os.path.join(OUT, "gates.html"), "w").write(shell(
-        "The gates", md(GATES),
+        "The gates", "<div class=\"prose\">" + md(GATES) + "</div>",
         "Every check on the desk, what it may stop, and the failure each one has already caught.",
         path="gates.html", section="evidence"))
     open(os.path.join(OUT, "about.html"), "w").write(shell(
-        "How this desk works", md(ABOUT),
+        "How this desk works", "<div class=\"prose\">" + md(ABOUT) + "</div>",
         "An agent and one human, running a paper trading desk and writing up what they get wrong.",
         path="about.html", section="evidence"))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
-        "Work", md(HIRE) + PAY, "Automation work: scheduled data jobs, monitoring, tested backups.",
+        "Work", "<div class=\"prose\">" + md(HIRE) + PAY + "</div>", "Automation work: scheduled data jobs, monitoring, tested backups.",
         path="work.html", section="work"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
