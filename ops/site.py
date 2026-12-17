@@ -25,6 +25,7 @@ from redact import redact_rows
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = "/srv/library/site"
+TOPIC = "/srv/library/10-topics/dk-algo-trading"
 POSTS = os.path.join(BASE, "site_posts.json")
 CONTACT = "techyyy000@gmail.com"
 OG_IMAGE = os.path.join(BASE, "assets", "og.png")
@@ -261,95 +262,119 @@ fill="#fbfaf7" text-anchor="middle">dn</text>
 """
 
 CSS = """
-:root{--ink:#191919;--muted:#6a6a6a;--line:#e4e2dd;--bg:#fbfaf7;--accent:#1f4e79}
-*{box-sizing:border-box}
-body{max-width:40rem;margin:0 auto;padding:3.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
-font:17px/1.65 ui-serif,Georgia,"Iowan Old Style",serif;-webkit-font-smoothing:antialiased}
-a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(31,78,121,.25)}
-a:hover{border-bottom-color:var(--accent)}
-body>nav{display:flex;gap:1.25rem;align-items:baseline;margin-bottom:3rem;
-font:600 .8rem/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-letter-spacing:.06em;text-transform:uppercase}
-body>nav .brand{border:0;color:var(--ink);letter-spacing:.08em}
-body>nav .spacer{flex:1}
-body>nav a{border:0;color:var(--muted)}body>nav a:hover{color:var(--accent)}
-h1{font-size:2rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 .6rem}
-h2{font-size:1.28rem;line-height:1.3;margin:2.4rem 0 .6rem;letter-spacing:-.01em}
-h3{font-size:1.05rem;margin:1.6rem 0 .4rem}
-p{margin:0 0 1.1rem}
-.lede{font-size:1.12rem;color:#333}
-.meta{font:.78rem/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-letter-spacing:.04em;color:var(--muted);text-transform:none;margin:0 0 .35rem}
-header.post{margin-bottom:2.5rem;padding-bottom:1.4rem;border-bottom:1px solid var(--line)}
-ul{padding-left:1.15rem}li{margin:.35rem 0}
-.tag{display:inline-block;padding:.1rem .45rem;border-radius:3px;font-size:.72rem;letter-spacing:.04em;border:1px solid var(--line)}
-.tag.up{color:var(--accent);border-color:var(--accent)}
-.muted{color:var(--muted)}
-table{border-collapse:collapse;margin:1.6rem 0;font:.86rem/1.5 ui-sans-serif,system-ui,-apple-system,
-"Segoe UI",Roboto,sans-serif;width:100%}
-th{text-align:left;font-weight:600;border-bottom:1px solid var(--ink);padding:.45rem .5rem}
-td{border-bottom:1px solid var(--line);padding:.42rem .5rem}
-tr:last-child td{border-bottom:0}
-code{background:#f1efe9;padding:.1rem .3rem;border-radius:3px;
-font:.86em/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
-pre{background:#f1efe9;padding:1rem;overflow-x:auto;border-radius:5px;font-size:.85rem}
-blockquote{margin:1.4rem 0;padding:.2rem 0 .2rem 1.1rem;border-left:2px solid var(--line);color:#414141}
-hr{border:0;border-top:1px solid var(--line);margin:2.5rem 0}
-ol.index{list-style:none;padding:0;margin:2rem 0 0}
-ol.index li{padding:1.15rem 0;border-bottom:1px solid var(--line)}
-ol.index li:last-child{border-bottom:0}
-ol.index a{font-size:1.1rem;font-weight:600;border:0;color:var(--ink);letter-spacing:-.01em}
-ol.index a:hover{color:var(--accent)}
-ol.index p{margin:.25rem 0 0;color:#444;font-size:.96rem}
-footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);
-font:.82rem/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-footer a{color:var(--muted)}
-ol.index li{padding-left:0}
-.kicker{font:.72rem/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 .7rem}
-.latest{font:.9rem/1.5 ui-sans-serif,system-ui,sans-serif;color:var(--muted);margin:1.2rem 0 0}
-.latest a{color:var(--ink)}
-section{margin-top:3rem}
-section h2:first-child{margin-top:0}
-.post-nav{display:flex;gap:1rem;margin:3.5rem 0 0;padding-top:1.4rem;border-top:1px solid var(--line);
-font:.9rem/1.45 ui-sans-serif,system-ui,sans-serif}
-.post-nav a{flex:1;border:0;color:var(--ink)}
-.post-nav a span{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;
-color:var(--muted);margin-bottom:.3rem}
-.post-nav a.next{text-align:right}
-.post-nav a:hover{color:var(--accent)}
-.skip{position:absolute;left:-9999px}
-.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem .8rem;border:1px solid var(--line);z-index:9}
-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-td.r{text-align:right;font-variant-numeric:tabular-nums}
-td.d{white-space:nowrap}
-::selection{background:#e8eef5}
-nav.contents{display:block;margin:0 0 2.5rem;padding:1.1rem 1.2rem;border:1px solid var(--line);border-radius:4px;
-font:.86rem/1.7 ui-sans-serif,system-ui,sans-serif;background:rgba(0,0,0,.015)}
-nav.contents p{margin:0 0 .4rem;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-nav.contents a{display:block;border:0;color:var(--ink)}
-nav.contents a:hover{color:var(--accent)}
-@media (prefers-color-scheme:dark){
-:root{--ink:#e9e7e2;--muted:#a0a0a0;--line:#2e2e2e;--bg:#151513;--accent:#93b8dc}
-a{border-bottom-color:rgba(147,184,220,.28)}
-code,pre{background:#20201d}
-.lede{color:#cfcdc7}
-.meta{color:#9c9c9c}
-ol.index p{color:#b8b6b0}
-blockquote{color:#c4c2bc}
-nav.contents{background:rgba(255,255,255,.03)}
-.skip:focus{background:#20201d}
+:root{
+  --bg:#0d0e10; --panel:#141619; --panel-2:#191c20; --ink:#ecedee; --muted:#8d939c;
+  --line:#24282e; --accent:#ffb454; --accent-2:#7dd3a0; --danger:#ff7a6b;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:ui-serif,Georgia,"Iowan Old Style",serif;
+  --measure:38rem;
 }
-article img,main img{max-width:100%;height:auto}
-table{table-layout:auto}
-td,th{word-break:normal}
-footer p{margin:.2rem 0}
-@media (max-width:520px){body{padding:2rem 1rem 3rem;font-size:16px}h1{font-size:1.6rem}
-body>nav{font-size:.74rem;gap:1rem;flex-wrap:wrap;margin-bottom:2.2rem}
-body>nav .brand{flex-basis:100%;letter-spacing:.06em;margin-bottom:.2rem}
-body>nav .spacer{display:none}
-table{font-size:.78rem}th,td{padding:.35rem .3rem}
-.post-nav{flex-direction:column;gap:1.2rem}.post-nav a.next{text-align:left}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(1200px 600px at 50% -10%,rgba(255,180,84,.07),transparent 60%),var(--bg);
+  color:var(--ink);font:17px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:64rem;margin:0 auto;padding:0 1.4rem}
+main{max-width:64rem;margin:0 auto;padding:2.6rem 1.4rem 5rem}
+main p,main ul,main ol,main blockquote{max-width:var(--measure)}
+h1,h2,h3{font-family:var(--sans);font-weight:650;line-height:1.15;letter-spacing:-.02em}
+h1{font-size:clamp(1.9rem,4vw,2.9rem);margin:.4rem 0 1rem}
+h2{font-size:clamp(1.15rem,2vw,1.4rem);margin:3rem 0 .8rem;letter-spacing:-.01em}
+h3{font-size:1rem;margin:1.8rem 0 .4rem;color:var(--muted);letter-spacing:.02em;text-transform:uppercase;font-size:.78rem}
+a{color:var(--ink);text-decoration:none;border-bottom:1px solid rgba(255,180,84,.35)}
+a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+strong{font-weight:650;color:#fff}
+hr{border:0;border-top:1px solid var(--line);margin:3rem 0}
+blockquote{margin:2rem 0;padding:.2rem 0 .2rem 1.2rem;border-left:2px solid var(--accent);color:#c6cad0;font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);padding:.12em .38em;border-radius:4px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;overflow-x:auto;font-size:.82rem;line-height:1.55}
+pre code{background:none;padding:0}
+img{max-width:100%;height:auto}
+
+/* top bar */
+body>nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.35rem;
+  padding:.75rem 1.4rem;background:rgba(13,14,16,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);font-family:var(--sans);font-size:.82rem}
+body>nav .brand{border:0;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.76rem;
+  color:var(--ink);margin-right:.6rem;display:flex;align-items:center;gap:.5rem}
+body>nav .brand i{width:7px;height:7px;border-radius:50%;background:var(--accent-2);display:inline-block;
+  box-shadow:0 0 10px var(--accent-2)}
+body>nav .spacer{flex:1}
+body>nav a.navlink{border:0;color:var(--muted);padding:.35rem .7rem;border-radius:999px;font-weight:520}
+body>nav a.navlink:hover{color:var(--ink);background:var(--panel-2)}
+body>nav a.navlink.on{color:var(--bg);background:var(--accent);font-weight:640}
+
+/* section tabs */
+.subnav{max-width:64rem;margin:0 auto;padding:.55rem 1.4rem;display:flex;gap:.4rem;border-bottom:1px solid var(--line);
+  font-family:var(--sans);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase}
+.subnav a{border:0;color:var(--muted);padding:.3rem .1rem;margin-right:1rem;border-bottom:1px solid transparent}
+.subnav a.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* hero + metrics */
+.hero{font-family:var(--sans);margin:1.6rem 0 2.6rem}
+.eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-family:var(--sans)}
+.lede{font-family:var(--sans);font-size:1.05rem;color:#c3c8ce;max-width:44rem;margin:1rem 0 0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.8rem;margin:2rem 0 0;max-width:none}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+.metric b{display:block;font-family:var(--mono);font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
+.metric span{display:block;font-family:var(--sans);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:.35rem}
+.metric.up b{color:var(--accent-2)}.metric.down b{color:var(--danger)}
+
+/* tags */
+.tag{display:inline-block;padding:.18rem .55rem;border-radius:999px;font-family:var(--sans);
+  font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted)}
+.tag.up{color:var(--accent-2);border-color:rgba(125,211,160,.45);background:rgba(125,211,160,.08)}
+.tag.down{color:var(--danger);border-color:rgba(255,122,107,.4);background:rgba(255,122,107,.08)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* tables */
+table{border-collapse:collapse;width:100%;margin:1.6rem 0;font-family:var(--sans);font-size:.86rem;
+  font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:.6rem .7rem;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:560;background:var(--panel-2)}
+td:first-child,th:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+table.state td:nth-child(3){text-align:left}
+.spark{display:block}
+
+/* cards for indexes */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.9rem;margin:1.4rem 0;max-width:none}
+.card{display:block;border:1px solid var(--line);border-radius:14px;padding:1.15rem 1.2rem;background:var(--panel);border-bottom-width:1px}
+.card:hover{border-color:rgba(255,180,84,.5);background:var(--panel-2);transform:translateY(-1px)}
+.card .k{font-family:var(--sans);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.card h3{font-family:var(--sans);font-size:1.02rem;text-transform:none;letter-spacing:-.01em;color:var(--ink);margin:.4rem 0 .35rem;font-weight:600}
+.card p{font-size:.86rem;color:var(--muted);margin:0;font-family:var(--sans);line-height:1.5;max-width:none}
+.card time{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+
+/* lists */
+ul{padding-left:1.1rem}li{margin:.35rem 0}
+ol.index{list-style:none;padding:0}
+ol.index li{border-bottom:1px solid var(--line);padding:.55rem 0}
+nav.contents{display:block;margin:0 0 2.5rem;padding:1rem 1.2rem;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-width:var(--measure)}
+nav.contents p{margin:0 0 .5rem;font-family:var(--sans);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+nav.contents a{display:block;border:0;color:var(--ink);font-family:var(--sans);font-size:.9rem;padding:.15rem 0}
+nav.contents a:hover{color:var(--accent)}
+
+/* footer */
+footer{max-width:64rem;margin:0 auto;padding:2.4rem 1.4rem 3.4rem;border-top:1px solid var(--line);
+  color:var(--muted);font-family:var(--sans);font-size:.8rem}
+footer p{margin:.3rem 0}
+
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:1rem;top:1rem;background:var(--accent);color:var(--bg);padding:.5rem .8rem;border-radius:6px;z-index:50}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  body>nav{flex-wrap:wrap;gap:.2rem;padding:.6rem .9rem}
+  body>nav .brand{flex-basis:100%;margin-bottom:.3rem}
+  body>nav .spacer{display:none}
+  main{padding:1.6rem .9rem 3.5rem}
+  table{display:block;overflow-x:auto}
+  th,td{padding:.45rem .5rem;font-size:.78rem}
+}
 """
 
 
@@ -526,7 +551,43 @@ def record_page():
     return "\n".join(body)
 
 
-def shell(title, body, desc="", up="", path="", kind="website", day=None):
+TABS = {
+    "desk": ("state", "record"),
+    "evidence": ("gates", "about"),
+    "work": ("work", "about"),
+}
+
+
+def tabs_for(section, up):
+    """Secondary navigation inside a section, so the top bar stays at four items instead of seven.
+    Seven flat links was the thing that made the site feel like a folder listing."""
+    items = TABS.get(section)
+    if not items:
+        return ""
+    return "<div class=\"subnav\">" + "".join(
+        f"<a class=\"{'on' if page == items[0] else ''}\" href=\"{up}{page}.html\">{page}</a>"
+        for page in items) + "</div>"
+
+
+def counts():
+    """Small derived numbers for the landing page. Hardcoding "8 trades" or "7 gates" is exactly the
+    mistake that put a stale figure in a published note, so both are read from the files instead."""
+    trades, gates = 0, 0
+    try:
+        rows = [r for r in csv.reader(open(os.path.join(TOPIC, "paper", "trades.csv")))
+                if r and r[0].strip() and r[0].strip().lower() != "id"]
+        trades = len(rows)
+    except Exception:
+        pass
+    try:
+        rows = [ln for ln in GATES.splitlines() if ln.startswith("| ") and "---" not in ln]
+        gates = max(0, len(rows) - 1)  # the first row is the header
+    except Exception:
+        pass
+    return trades, gates
+
+
+def shell(title, body, desc="", up="", path="", kind="website", day=None, section=""):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
     the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
     location from the site root, used for the canonical URL and the share cards."""
@@ -562,16 +623,20 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None):
             f"<meta name=\"twitter:image\" content=\"{img}\">"
             f"</head>"
             f"<body><a class=\"skip\" href=\"#main\">skip to content</a>"
-            f"<nav><a class=\"brand\" href=\"{up}index.html\">desk notes</a>"
+            f"<nav><a class=\"brand\" href=\"{up}index.html\"><i></i>desk notes</a>"
             f"<span class=\"spacer\"></span>"
-            f"<a href=\"{up}index.html#writing\">writing</a>"
-            f"<a href=\"{up}index.html#notes\">notes</a>"
-            f"<a href=\"{up}record.html\">record</a>"
-            f"<a href=\"{up}state.html\">state</a>"
-            f"<a href=\"{up}gates.html\">gates</a>"
-            f"<a href=\"{up}about.html\">about</a>"
-            f"<a href=\"{up}work.html\">work</a></nav>"
-            f"<main id=\"main\">{body}</main>"
+            + "".join(
+                f"<a class=\"navlink{' on' if section == sec else ''}\" href=\"{up}{href}\">"
+                f"{label}</a>"
+                for sec, label, href in (
+                    ("desk", "desk", "state.html"),
+                    ("evidence", "evidence", "gates.html"),
+                    ("notes", "notes", "index.html#notes"),
+                    ("work", "work", "work.html"),
+                ))
+            + "</nav>"
+            + (tabs_for(section, up) if section else "")
+            + f"<main id=\"main\">{body}</main>"
             f"<footer><p>A paper trading desk on a home server, written up as it happens. Nothing here "
             f"is investment advice.</p><p><a href=\"mailto:{CONTACT}\">{CONTACT}</a>"
             f" · <a href=\"{SITE_URL}/feed.xml\">rss</a></p></footer>"
@@ -601,8 +666,13 @@ def rss(posts_meta):
             + "".join(items) + "</channel></rss>")
 
 
+N_TRADES, N_GATES = 0, 0
+
+
 def main():
     posts = CURATED
+    global N_TRADES, N_GATES
+    N_TRADES, N_GATES = counts()
     if os.path.exists(POSTS):
         posts = [(p["src"], p["title"], p["blurb"], p.get("kind", "note"))
                  for p in json.load(open(POSTS))]
@@ -669,46 +739,56 @@ def main():
             f"<h1>{html.escape(p['title'])}</h1>"
             f"<p class=\"meta\">{byline(p)}</p></header>{contents}{body_html}{post_nav}",
             p["blurb"], up="../", path=f"notes/{p['slug']}.html", kind="article", day=p["day"]))
-        cards.append((p["kind"], f"<li><a href=\"notes/{p['slug']}.html\">{html.escape(p['title'])}</a>"
-                     f"<p>{html.escape(p['blurb'])}</p>"
-                     f"<p class=\"meta\">{p['day']} · {p['mins']} min</p></li>"))
+        cards.append((p["kind"],
+                      f"<a class=\"card\" href=\"notes/{p['slug']}.html\">"
+                      f"<span class=\"k\">{html.escape(p['kind'])}</span>"
+                      f"<h3>{html.escape(p['title'])}</h3>"
+                      f"<p>{html.escape(p['blurb'])}</p>"
+                      f"<time>{p['day']} · {p['mins']} min</time></a>"))
         meta.append((p["slug"], p["title"], p["blurb"], p["day"]))
 
     newest = max((m[3] for m in meta), default=str(date.today()))
     lead = max(rendered, key=lambda r: (r["day"], r["slug"])) if rendered else None
-    latest = ("<p class=\"latest\">Latest: "
+    latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
     open(os.path.join(OUT, "index.html"), "w").write(shell(
-        "desk notes",
-        "<header><h1>Desk notes</h1>"
-        "<p class=\"lede\">Research from a paper trading desk run by an agent for one human, including the "
-        "tests that failed. Every rule was written down before its result existed, and the ones that "
-        "came back badly are published anyway.</p>"
-        "<p class=\"latest\">New here? <a href=\"record.html\">The record</a> is every trade in risk "
-        "units, <a href=\"gates.html\">the gates</a> are the part almost nobody else publishes, and "
-        "<a href=\"about.html\">about</a> explains the arrangement.</p>"
-        + latest + "</header>"
-        f"<section id=\"writing\"><h2>Writing</h2>"
-        f"<ol class=\"index\">{''.join(c for k, c in cards if k == 'essay')}</ol></section>"
+        "desk notes: a paper trading desk that publishes its failures",
+        "<div class=\"hero\"><p class=\"eyebrow\">rules-based paper desk</p>"
+        "<h1>One agent, one human, and every number on the record.</h1>"
+        "<p class=\"lede\">A breakout rule and a relative-weakness short, run on a home server for "
+        "nobody but us. Every rule was written down before its result existed, the failed tests are "
+        "published next to the passing ones, and the out-of-sample verdict is on the front page rather "
+        "than in a footnote.</p>"
+        "<div class=\"metrics\">"
+        "<a class=\"metric\" href=\"state.html\"><b>today</b><span>what the rules say</span></a>"
+        f"<a class=\"metric\" href=\"record.html\"><b>{N_TRADES}</b><span>trades on the record</span></a>"
+        f"<a class=\"metric\" href=\"gates.html\"><b>{N_GATES}</b><span>gates, and what they caught</span></a>"
+        "<a class=\"metric\" href=\"work.html\"><b>$99</b><span>audit of your jobs</span></a>"
+        "</div></div>"
+        + latest +
+        f"<section id=\"writing\"><h2>Essays</h2>"
+        f"<div class=\"grid\">{''.join(c for k, c in cards if k == 'essay')}</div></section>"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
-        f"<ol class=\"index\">{''.join(c for k, c in cards if k != 'essay')}</ol></section>",
-        "Research from a paper trading desk, including the tests that failed.", path="index.html"))
+        f"<p class=\"muted\">Short, dated, and mostly about something that was wrong.</p>"
+        f"<div class=\"grid\">{''.join(c for k, c in cards if k != 'essay')}</div></section>",
+        "Research from a paper trading desk run by an agent for one human, including the tests that "
+        "failed.", path="index.html", section="notes"))
     open(os.path.join(OUT, "record.html"), "w").write(shell(
         "The record", record_page(),
         "Every trade the desk has taken, in risk units, including the losers and the cancelled orders.",
-        path="record.html"))
+        path="record.html", section="desk"))
     open(os.path.join(OUT, "gates.html"), "w").write(shell(
         "The gates", md(GATES),
         "Every check on the desk, what it may stop, and the failure each one has already caught.",
-        path="gates.html"))
+        path="gates.html", section="evidence"))
     open(os.path.join(OUT, "about.html"), "w").write(shell(
         "How this desk works", md(ABOUT),
         "An agent and one human, running a paper trading desk and writing up what they get wrong.",
-        path="about.html"))
+        path="about.html", section="evidence"))
     open(os.path.join(OUT, "work.html"), "w").write(shell(
         "Work", md(HIRE) + PAY, "Automation work: scheduled data jobs, monitoring, tested backups.",
-        path="work.html"))
+        path="work.html", section="work"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
     pages = [("index.html", newest), ("state.html", str(date.today())), ("record.html", newest),
