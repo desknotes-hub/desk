@@ -382,6 +382,18 @@ table.state td:nth-child(5),table.state th:nth-child(5){text-align:left}
 .formula .cellref{color:var(--muted);border-right:1px solid var(--rule);padding-right:.6rem}
 .formula .expr{color:var(--ink-2);overflow-x:auto;white-space:nowrap}
 
+/* the home page shows the actual sheet, in miniature */
+.preview{margin:2.2rem 0 1rem;border:1px solid var(--ink);background:var(--paper)}
+.plabel{margin:0;padding:.45rem .8rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink);background:var(--cell)}
+.preview table{margin:0;border:0;font-size:.78rem}
+.preview .muted{margin:0;padding:.5rem .8rem;font-size:.8rem;border-top:1px solid var(--grid)}
+
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+main>*,main .row,main table{animation:rise .45s ease-out both}
+main table{animation-delay:.06s}
+@media (prefers-reduced-motion:reduce){main>*,main .row,main table{animation:none}}
+
 ul{padding-left:1.1rem}li{margin:.28rem 0}
 nav.contents{margin:0 0 2rem;padding:.8rem 1rem;border:1px solid var(--rule);background:var(--cell);max-width:36rem}
 nav.contents p{margin:0 0 .4rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
@@ -700,6 +712,36 @@ def rss(posts_meta):
             + "".join(items) + "</channel></rss>")
 
 
+def preview_sheet(limit=4):
+    """Today's rule state, pulled from the snapshot state_page.py writes.
+
+    The homepage used to describe the desk. Now it shows it: the same rows the state page renders, in
+    miniature. If the snapshot is missing the block simply does not appear, which is honest: no data,
+    no claim.
+    """
+    import csv as _csv
+    path = os.path.join(TOPIC, "paper", "reports", "state_snapshot.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return ""
+    rows = []
+    for i, r in enumerate((d.get("rows") or [])[:limit], start=1):
+        tag = "up" if r["above"] else "flat"
+        label = "above" if r["above"] else "waiting"
+        rows.append(f"<tr><td class=\"x\">{i}</td><td><strong>{r['sym']}</strong></td>"
+                    f"<td>{r['close']:,.2f}</td>"
+                    f"<td><span class=\"tag {tag}\">{label}</span></td>"
+                    f"<td>{r['to_trigger']:+.1f}%</td><td>{r['high20']:,.2f}</td></tr>")
+    if not rows:
+        return ""
+    return ("<div class=\"preview\"><p class=\"plabel\">the sheet, today</p>"
+            "<table class=\"mini\"><thead><tr><th class=\"x\"></th><th>instrument</th>"
+            "<th>close</th><th>rule state</th><th>to trigger</th><th>20d high</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table>"
+            f"<p class=\"muted\"><a href=\"state.html\">all five, with the 60-day price line"
+            f"</a></p></div>")
+
 N_TRADES, N_GATES = 0, 0
 
 
@@ -804,7 +846,7 @@ def main():
         "<a class=\"metric\" href=\"state.html\"><b>+0.918R</b><span>out of sample, failing</span></a>"
         "<a class=\"metric\" href=\"work.html\"><b>$99</b><span>job audit</span></a>"
         "</div>"
-        + latest +
+        + preview_sheet() + latest +
         f"<section id=\"writing\"><h2>Essays</h2><div class=\"rows\">"
         f"{''.join(c for k, c in cards if k == 'essay')}</div></section>"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
