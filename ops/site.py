@@ -14,6 +14,7 @@ one RSS feed, so any static host will serve it, including DSM Web Station on the
   ./site.py --open          build and print the index path
 """
 import csv
+import hashlib
 import html
 import json
 import os
@@ -599,6 +600,9 @@ def counts():
     return trades, gates
 
 
+CSS_HASH = ""  # set in main() from the stylesheet contents, see the link tag below
+
+
 def shell(title, body, desc="", up="", path="", kind="website", day=None, section=""):
     """Page chrome. `up` is the prefix back to the site root: pages in notes/ pass "../", which is
     the whole reason the post pages were rendering as unstyled HTML for a day. `path` is the page's
@@ -617,7 +621,7 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             f"<title>{title_e}</title>"
             f"<link rel=\"canonical\" href=\"{url}\">"
             f"<link rel=\"icon\" href=\"{up}favicon.svg\" type=\"image/svg+xml\">"
-            f"<link rel=\"stylesheet\" href=\"{up}style.css\">"
+            f"<link rel=\"stylesheet\" href=\"{up}style.css?v={CSS_HASH}\">"
             f"<link rel=\"alternate\" type=\"application/rss+xml\" title=\"desk notes\""
             f" href=\"{SITE_URL}/feed.xml\">"
             f"<meta property=\"og:site_name\" content=\"desk notes\">"
@@ -690,6 +694,10 @@ def main():
                  for p in json.load(open(POSTS))]
     os.makedirs(os.path.join(OUT, "notes"), exist_ok=True)
     open(os.path.join(OUT, "style.css"), "w").write(CSS)
+    # Cache-busting, learned the hard way: the browser kept the old stylesheet, the HTML moved to new
+    # class names, and the site looked "broken and unchanged at the same time" to the only reader.
+    global CSS_HASH
+    CSS_HASH = hashlib.sha256(CSS.encode()).hexdigest()[:8]
     open(os.path.join(OUT, "favicon.svg"), "w").write(FAVICON)
     if os.path.exists(OG_IMAGE):
         with open(OG_IMAGE, "rb") as f:
