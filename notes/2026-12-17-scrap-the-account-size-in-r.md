@@ -41,6 +41,11 @@ in the gate is now deciding which signal is worth taking. That is the whole test
 `rules.py`, `daily_brief.py` and `monthly_report.py` read equity from config instead of a hardcoded 500, so
 there is one number to change and no stale literals.
 
+Checked rather than assumed: a synthetic BTC long sized by the new numbers (0.01598 BTC, 5 000 of notional,
+2 500 of margin, 10% stop, 9 bps, 2x) run through `paper.check()` returns **executable, zero blockers**, only
+the two standing warnings about the venue's unverified legal status and assumed fees. The same ticket under
+the old settings was rejected on fee drag. That is the change, stated as a test.
+
 ## What does not change
 
 - **Nothing here is forward evidence.** A bigger notional buys throughput, not proof. The reconstruction
