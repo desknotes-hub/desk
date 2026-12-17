@@ -753,6 +753,51 @@ def md(text):
     return "\n".join(out)
 
 
+def long_record():
+    """The reconstructed record: the same two rules over fifteen coins since 2021, every trade
+    written down. It is on the record page because it is the honest scale of the evidence, but it is
+    labelled for what it is, and the page says plainly that it was not traded live."""
+    path = os.path.join(TOPIC, "paper", "reports", "ledger_reconstructed.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return ""
+    # long only: the short filter is sixteen trades and pooling it into the headline would flatter
+    # both rules, which is the mistake this page exists to avoid
+    s = (d.get("by_side") or {}).get("long") or d.get("summary") or {}
+    short = (d.get("by_side") or {}).get("short") or {}
+    years = s.get("by_year") or {}
+    if not years:
+        return ""
+    rows = "".join(
+        f'<tr><td class="x">{i}</td><td data-label="year">{y}</td>'
+        f'<td data-label="trades">{v["n"]}</td>'
+        f'<td data-label="mean r">{v["avg"]:+.3f}</td>'
+        f'<td data-label="total r">{v["total"]:+.1f}</td>'
+        f'<td data-label="wins">{v["win_rate"]:.0f}%</td></tr>'
+        for i, (y, v) in enumerate(years.items(), start=1))
+    top8 = sorted((r["R"] for r in d.get("trades", []) if r["side"] == "long"), reverse=True)[:8]
+    share = (sum(top8) / s["total_r"] * 100) if s.get("total_r") else 0
+    return (
+        '<h2>The long record, reconstructed</h2>'
+        f'<p class="plabel">every trade the two rules would have taken, '
+        f'{d["window"]["start"][:4]} to {d["window"]["end"]}, {len(d.get("universe") or [])} coins</p>'
+        f'<p>Not traded live, and never to be called forward evidence: this is the same engine the '
+        f'walk-forward uses, run over the whole history with the same stop, the same fees and one '
+        f'position per coin. <strong>{s.get("n", 0)} trades</strong>, '
+        f'<strong>{s.get("avg_r", 0):+.3f}R</strong> a trade on average, '
+        f'<strong>{s.get("win_rate", 0):.0f}%</strong> of them winners, and a median trade of about '
+        f'minus one R. The eight best of them carry <strong>{share:.0f}%</strong> of the total. '
+        f'The short rule, on the same reconstruction, is <strong>{short.get("n", 0)} trades at '
+        f'{short.get("avg_r", 0):+.3f}R</strong>.</p>'
+        '<table class="mini"><thead><tr><th class="x"></th><th>year</th><th>trades</th>'
+        '<th>mean R</th><th>total R</th><th>wins</th></tr></thead><tbody>'
+        + rows + "</tbody></table>"
+        '<p class="muted">The note that reads this table, including why the headline number should be '
+        'the 2022 to 2026 average rather than the pooled one: '
+        '<a href="notes/2026-12-17-the-edge-is-eight-trades.html">the edge is eight trades</a>.</p>')
+
+
 def record_page():
     """The ledger, in risk units, generated from the same redaction the published CSV uses.
 
@@ -821,6 +866,7 @@ def record_page():
         "<table><thead><tr><th>opened</th><th>rule</th><th>side</th><th>R</th><th>reason</th></tr></thead><tbody>",
         "".join(row(r, "opened") for r in cancelled),
         "</tbody></table>",
+        long_record(),
         "<h2>How to read R</h2>",
         "<p>One R is the amount risked on the trade, so +2.00R means the trade made twice what it "
         "risked and -1.00R means it lost the full amount risked. Size is set per trade as a percentage "
