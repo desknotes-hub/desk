@@ -403,6 +403,12 @@ th,td{padding:.48rem .6rem;text-align:right;border:1px solid var(--grid);white-s
   vertical-align:top}
 table.state td,table.state th,table.mini td,table.mini th{white-space:nowrap;vertical-align:middle}
 table.state{font-size:.74rem}
+table.short{table-layout:fixed}
+table.short th:nth-child(2){width:21%}
+table.short th:nth-child(3){width:18%}
+table.short th:nth-child(4){width:22%}
+table.short th:nth-child(5){width:16%}
+table.short th:nth-child(6),table.short td:nth-child(6){text-align:left}
 table.state td,table.state th{padding:.42rem .45rem}
 table:not(.state):not(.mini) td:nth-child(2){white-space:nowrap;text-align:right}
 table:not(.state):not(.mini) td:last-child,table:not(.state):not(.mini) th:last-child{text-align:left}
