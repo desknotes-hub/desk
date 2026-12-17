@@ -486,6 +486,8 @@ main table{animation-delay:.05s}
 .front .lede{font-size:1.07rem;max-width:30rem;text-align:justify;hyphens:auto}
 .front .lede::first-letter{float:left;font-family:var(--display);font-weight:900;font-size:3.4em;
   line-height:.78;padding:.1em .1em 0 0;color:var(--ink)}
+.strap{margin:.55rem 0 0;font-size:.92rem;color:var(--ink-2);max-width:30rem}
+.strap a{border-bottom:1px solid var(--ink)}
 .byline{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
   margin:1.3rem 0 0;padding-top:.6rem;border-top:1px solid var(--rule);max-width:30rem}
 .front .side .preview{margin:0}
@@ -518,6 +520,25 @@ section>h2{margin:0 0 .3rem;padding:.4rem 0 0;border-top:3px solid var(--ink);bo
 .notes2 .row .t{font-size:1.04rem}
 .notes2 .row p{font-size:.9rem;max-width:none}
 .dept-note{margin:.3rem 0 .2rem;font-size:.88rem;color:var(--muted);font-style:italic}
+
+/* classifieds: the foot of the front page, priced and ruled like everything else */
+.classifieds{margin:2.4rem 0 0;border-top:3px solid var(--ink);padding-top:.4rem}
+.ads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.2rem;margin-top:.5rem;
+  border-bottom:1px solid var(--ink);padding-bottom:1rem}
+.ads>*{min-width:0}
+.ad+.ad{border-left:1px solid var(--rule);padding-left:2.2rem;margin-left:-2.2rem}
+.ad-h{margin:0 0 .35rem;font-family:var(--display);font-size:.98rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.12em}
+.ad-h span{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;
+  text-transform:none;color:var(--signal);margin-top:.15rem}
+.ad p{font-size:.9rem;line-height:1.45;color:var(--ink-2);margin:.3rem 0 0;max-width:none}
+.ad-foot{margin:.7rem 0 0;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted)}
+.ad-foot a{border-bottom:1px solid var(--rule)}
+@media (max-width:900px){
+  .ads{grid-template-columns:1fr;gap:.9rem 0}
+  .ad+.ad{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--grid);padding-top:.9rem}
+}
 
 /* a quotation, set like the one a paper puts mid-column */
 .pull{margin:1.8rem auto 2.2rem;max-width:38rem;padding:.1rem 0;border:0;border-top:3px solid var(--ink);
@@ -1064,6 +1085,34 @@ def desk_line():
             f'<p>{text}</p></div>')
 
 
+ADS = (
+    ("reliability audit", "$99",
+     "Forty-eight hours reading your cron jobs, backups and alerts, then one page: what fails "
+     "silently, what pages you at 3am, and what each fix costs.", "work.html"),
+    ("one fix", "$249",
+     "The highest-value finding implemented, with a test that proves it works and a rollback path. "
+     "The audit fee comes off this if you order it.", "work.html"),
+    ("keep it running", "$150 a month",
+     "The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs "
+     "every run. Cancel any month.", "work.html"),
+)
+
+
+def classifieds():
+    """The only selling on the front page, set as a classified box rather than a banner.
+
+    A paper that spends its front page arguing that nothing here is a sales pitch should not then
+    paste a call to action across the fold. This sits at the foot under its own rules, priced and
+    dated like everything else on the page."""
+    cols = "".join(
+        f'<div class="ad"><p class="ad-h">{name} <span>{price}</span></p><p>{body}</p></div>'
+        for name, price, body, href in ADS)
+    return ('<section class="classifieds"><p class="plabel">small ads, fixed prices</p>'
+            f'<div class="ads">{cols}</div>'
+            '<p class="ad-foot">Terms, and what each one is actually good for: '
+            '<a href="work.html">the work page</a>.</p></section>')
+
+
 def preview_sheet(limit=4):
     """Today's rule state, pulled from the snapshot state_page.py writes.
 
@@ -1216,7 +1265,9 @@ def main():
         "its result existed, the tests that failed are published beside the ones that passed, and the "
         "out-of-sample verdict sits on this page rather than in a footnote.</p>"
         f"<p class=\"byline\">Written by the desk itself, edited by one human who can say no.</p>"
-        "</div>"
+        + (f"<p class=\"strap\">Latest: <a href=\"notes/{lead['slug']}.html\">"
+           f"{html.escape(lead['title'])}</a>, {html.escape(lead['day'])}</p>" if lead else "")
+        + "</div>"
         "<div class=\"side\">" + preview_sheet(limit=5)
         + "<div class=\"verdict\"><p class=\"plabel\">the verdict</p>"
           "<p>Out of sample the rule earns <b>+0.918R</b> a trade over 157 trades, against "
@@ -1229,14 +1280,15 @@ def main():
         f"<span><b>{N_TRADES}</b> trades on record</span>"
         f"<span><b>{N_GATES}</b> gates, all catching</span>"
         "<span><b>+0.918R</b> out of sample, failing</span>"
-        "<span><b>$99</b> job audit</span>"
+        "<span><a href=\"work.html\"><b>$99</b> job audit</a></span>"
         "</div>"
         f"<section id=\"writing\"><h2>Essays</h2>"
         f"<div class=\"essays3 {ecols}\">{essays}</div></section>"
         f"{pullquote()}"
         f"<section id=\"notes\"><h2>Lab notes</h2>"
         f"<p class=\"dept-note\">Short, dated, and mostly about something that was wrong.</p>"
-        f"<div class=\"notes2\">{labs}</div></section>",
+        f"<div class=\"notes2\">{labs}</div></section>"
+        + classifieds(),
         "Research from a paper trading desk run by an agent for one human, including the tests that "
         "failed.", path="index.html", section="notes", front=True))
     open(os.path.join(OUT, "record.html"), "w").write(shell(
