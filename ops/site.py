@@ -1315,7 +1315,9 @@ def main():
         meta.append((p["slug"], p["title"], p["blurb"], p["day"]))
 
     newest = max((m[3] for m in meta), default=str(date.today()))
-    lead = max(rendered, key=lambda r: (r["day"], r["slug"])) if rendered else None
+    # the editorial order in site_posts.json decides "Latest", not alphabetical slug order: with three
+    # posts written on the same day, sorting by slug made the strap advertise a note nobody had chosen
+    lead = rendered[0] if rendered else None
     latest = ("<p class=\"latest muted\">Latest: "
               f"<a href=\"notes/{lead['slug']}.html\">{html.escape(lead['title'])}</a>, {lead['day']}</p>"
               if lead else "")
