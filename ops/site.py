@@ -267,7 +267,7 @@ CSS = """
    Ink     #14110f   Paper #f7f2e8   Rule #d8d0be   Cell #efe8da
    Signal  #a4262c  Ledger #24564a  Grid #ded7c6 */
 :root{
-  --ink:#14110f; --ink-2:#463f37; --muted:#7d7468;
+  --ink:#14110f; --ink-2:#463f37; --muted:#6b6257;
   --paper:#f7f2e8; --cell:#efe8da; --rule:#d8d0be; --grid:#e3ddcd;
   --signal:#a4262c; --ledger:#24564a;
   --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
