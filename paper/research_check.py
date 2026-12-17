@@ -127,12 +127,45 @@ def walk_forward_values():
     return out
 
 
+def reconstruction_values():
+    """The 2022-2026 restatement of the long rule, read from the reconstruction.
+
+    The published headline is the post-2021 window, because 2021 alone supplies most of the pooled
+    average. If reconstruct.py is re-run and that window moves, the site is quoting a number that no
+    longer exists, which is exactly the failure this file exists to catch.
+    """
+    path = os.path.join(BASE, "reports", "ledger_reconstructed.json")
+    try:
+        d = json.load(open(path))
+    except Exception:
+        return {}
+    rows = [r for r in d.get("trades", []) if r.get("side") == "long"]
+    if not rows:
+        return {}
+    date_key = "entry_date" if "entry_date" in rows[0] else ("entry" if "entry" in rows[0] else None)
+    if not date_key:
+        return {}
+    post = [r for r in rows if str(r[date_key])[:4] >= "2022"]
+    if not post:
+        return {}
+    rs = [float(r["R"]) for r in post]
+    total = sum(float(r["R"]) for r in rows) or 0.0
+    top8 = sum(sorted((float(r["R"]) for r in rows), reverse=True)[:8])
+    return {
+        "recon_long_2022_n": len(post),
+        "recon_long_2022_avgR": sum(rs) / len(rs),
+        "recon_long_2022_win_pct": 100.0 * sum(1 for r in rs if r > 0) / len(rs),
+        "recon_long_top8_share_pct": 100.0 * top8 / total if total else 0.0,
+    }
+
+
 def main():
     s, e = window()
     exact, buffered = data(s, e)
     now = measure(exact, buffered, s)
     now["data_sha256"] = snapshot(s, e)
     now.update(walk_forward_values())
+    now.update(reconstruction_values())
     if "--record" in sys.argv or not os.path.exists(BASELINE):
         json.dump({"recorded": str(datetime.now(timezone.utc))[:19], "values": now},
                   open(BASELINE, "w"), indent=1)

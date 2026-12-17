@@ -776,8 +776,20 @@ def long_record():
         f'<td data-label="total r">{v["total"]:+.1f}</td>'
         f'<td data-label="wins">{v["win_rate"]:.0f}%</td></tr>'
         for i, (y, v) in enumerate(years.items(), start=1))
-    top8 = sorted((r["R"] for r in d.get("trades", []) if r["side"] == "long"), reverse=True)[:8]
+    longs = [r for r in d.get("trades", []) if r["side"] == "long"]
+    top8 = sorted((r["R"] for r in longs), reverse=True)[:8]
     share = (sum(top8) / s["total_r"] * 100) if s.get("total_r") else 0
+    # the restated headline: 2021 is where the tail lives, so the number that describes the rule's
+    # ordinary behaviour is the post-2021 window, not the pooled average
+    post = [r for r in longs if str(r.get("entry", ""))[:4] >= "2022"]
+    restated = ""
+    if post:
+        prs = [float(r["R"]) for r in post]
+        restated = (f'<p><strong>Restated on 2022 to 2026: {sum(prs) / len(prs):+.3f}R</strong> a trade '
+                    f'over <strong>{len(post)}</strong> trades '
+                    f'({100.0 * sum(1 for r in prs if r > 0) / len(prs):.0f}% winners, '
+                    f'{sum(prs):+.0f}R in total). That is the figure this site should be quoting, '
+                    f'because the pooled average above is one January carrying eight trades.</p>')
     return (
         '<h2>The long record, reconstructed</h2>'
         f'<p class="plabel">every trade the two rules would have taken, '
@@ -793,6 +805,7 @@ def long_record():
         '<table class="mini"><thead><tr><th class="x"></th><th>year</th><th>trades</th>'
         '<th>mean R</th><th>total R</th><th>wins</th></tr></thead><tbody>'
         + rows + "</tbody></table>"
+        + restated +
         '<p class="muted">The note that reads this table, including why the headline number should be '
         'the 2022 to 2026 average rather than the pooled one: '
         '<a href="notes/2026-12-17-the-edge-is-eight-trades.html">the edge is eight trades</a>.</p>')
