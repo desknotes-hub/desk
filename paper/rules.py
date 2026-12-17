@@ -170,7 +170,8 @@ def main():
     fx = live_fx() or cfg().get("fx_usd_dkk", 6.87)
     mkt = kl(MARKET)
     mkt_below = below200(mkt)
-    print(f"{date.today()} rules scan, BTC below 200dma: {mkt_below}, equity {equity():,.0f} DKK")
+    print(f"{date.today()} rules scan, BTC below 200dma: {mkt_below}, "
+          f"risk {risk_for('breakout-long', RISK_LONG):g}% per trade of the notional")
     if mkt_below is None:
         print("not enough history for the 200-day average, skipping")
         return

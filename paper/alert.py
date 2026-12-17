@@ -313,7 +313,7 @@ def check():
             if dd <= -kill and r.get("armed", True):
                 r["armed"] = False
                 if existed:
-                    fired += high(f"KILL SWITCH: equity {eq[-1]:,.0f} DKK is {dd:.1f}% off its peak, "
+                    fired += high(f"KILL SWITCH: the book is {dd:.1f}% off its peak, "
                                   f"past the {kill}% limit. Nothing new opens until you look.", key=rid)
                 else:
                     print("baseline recorded for killswitch, no alert sent")

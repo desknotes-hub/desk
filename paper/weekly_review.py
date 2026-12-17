@@ -34,7 +34,7 @@ Rules that are not negotiable:
 - No invented prices, dates, events or news. If it is not in the pack, it does not exist.
 - One sentence on the market that must contain the S&P 500, C25, BTC and VIX numbers, two
   sentences on the book, one on what you are watching.
-- The book paragraph must give the number of trades closed, their combined net DKK, and the
+- The book paragraph must give the number of trades closed, their combined net R, and the
   open position with its entry, its current level and its stop if it has one.
 - 110 words maximum. If you are near the limit, cut market detail, not the book. Plain sentences, no bullet lists, no headings beyond two or three words.
 - Do not discuss our internal risk rules, position limits or configuration. Nobody asked.
@@ -120,7 +120,8 @@ def facts(p):
     for name, d in p["prices"].items():
         out.append(f"{name} last {d['last']}, 5d {d['w1']}%, 20d {d['m1']}%, 5d range {d['low']}-{d['high']}")
     b = p["book"]
-    out.append(f"realised total {b['realised_total']} DKK across {b['n_closed']} closed trades, fees {b['fees_total']} DKK")
+    out.append(f"{b['n_closed']} closed trades on record. No currency totals: sizing is a percentage "
+               f"of a virtual notional, so the only comparable unit is R and the daily report carries it")
     for t in b["open"]:
         line = f"open #{t['id']} {t['inst']} {t['side']} qty {t['qty']} entry {t['entry']}"
         if t["stop"]:
@@ -131,14 +132,22 @@ def facts(p):
             line += f", trailing {t['trail']}%"
         out.append(line)
     for t in b["closed_this_week"]:
+        try:
+            import units
+            r_txt = units.fmt_r(units.trade_r(t) or 0.0)
+        except Exception:
+            r_txt = "R unavailable"
         out.append(f"closed this week #{t['id']} {t['inst']} {t['side']} {t['entry']} to {t['exit']} "
-                   f"net {t['pnl']} DKK, reason {t['reason'] or 'unrecorded'}")
+                   f"net {r_txt}, reason {t['reason'] or 'unrecorded'}")
     for q in b["queued"]:
         out.append(f"queued #{q['id']} {q['inst']} {q['side']} at {q['entry']}, trigger {q['trigger']}")
-    if p["equity_history"]:
-        first, last = p["equity_history"][0], p["equity_history"][-1]
-        out.append(f"equity {first.get('equity_dkk')} DKK on {first.get('date')} to "
-                   f"{last.get('equity_dkk')} DKK on {last.get('date')}")
+    if b["closed_this_week"]:
+        try:
+            import units
+            tot = sum(units.trade_r(t) or 0.0 for t in b["closed_this_week"])
+            out.append(f"closed this week {len(b['closed_this_week'])} trades for {units.fmt_r(tot)}")
+        except Exception:
+            pass
     return out
 
 

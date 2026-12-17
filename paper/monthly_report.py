@@ -78,6 +78,11 @@ def main():
         d["fees"] += num(r["fees_dkk"])
 
     try:
+        import units as _units
+        _b = _units.book_r(closed)
+    except Exception:
+        _b = {"n": 0, "total": 0.0, "mean": 0.0, "win_pct": 0.0, "best": 0.0, "worst": 0.0}
+    try:
         hist = list(csv.DictReader(open(os.path.join(BASE, "reports", "history.csv"))))
         eq_now = num(hist[-1]["equity_dkk"])
         peak = max(num(h["equity_dkk"]) for h in hist)
@@ -90,9 +95,10 @@ def main():
              f"_{len(closed)} trades closed, {len(opened)} opened, "
              f"{cfg.get('max_round_trips_per_month','-')} round trips allowed per month_", "",
              "## Money", "",
-             f"- Gross **{gross:+.0f} DKK**, fees **{fees:.0f} DKK**, net **{net:+.0f} DKK**",
-             f"- Fee drag **{(fees / gross * 100) if gross else 0:.0f}%** of gross profit",
-             f"- Equity **{eq_now:,.0f} DKK**, drawdown from peak **{dd:+.1f}%**",
+             f"- Closed **{_b['n']} trades, {_b['total']:+.2f}R** "
+             f"({_b['mean']:+.2f}R a trade, {_b['win_pct']:.0f}% winners)",
+             f"- Best trade **{_b['best']:+.2f}R**, worst **{_b['worst']:+.2f}R**",
+             f"- Fees paid inside those trades are already charged in R, at 9 bps a side",
              f"- Hit rate **{(len(wins) / len(closed) * 100) if closed else 0:.0f}%** "
              f"({len(wins)} of {len(closed)})", ""]
     lines += ["## Sleeves", "", "| sleeve | closed | win rate | fees | net |", "|---|---|---|---|---|"]
@@ -120,8 +126,9 @@ def main():
     print(text)
     try:
         from alert import send
-        short = (f"**{first[:7]} in review.** {len(closed)} trades closed, net **{net:+.0f} DKK** "
-                 f"after {fees:.0f} DKK of fees. Equity {eq_now:,.0f} DKK, drawdown {dd:+.1f}%. "
+        short = (f"**{first[:7]} in review.** {len(closed)} trades closed for **{_b['total']:+.2f}R** "
+                 f"({_b['mean']:+.2f}R a trade, {_b['win_pct']:.0f}% winners), fees charged inside "
+                 f"those Rs at 9 bps a side. "
                  f"Full breakdown in the Library.")
         send(short, key=f"monthly:{first[:7]}")
     except Exception as e:

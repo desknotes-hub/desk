@@ -89,7 +89,13 @@ def book():
         eq = float(hist[-1]["equity_dkk"])
     except Exception:
         eq = float(cfg.get("equity_dkk", 500)) + realised
-    bits = [f"Your book: {eq:,.0f} DKK of notional (started at {float(cfg.get('equity_dkk', 500)):,.0f}, realised {realised:+.0f})"]
+    try:
+        import units
+        book = units.book_r(rows)
+        bits = [f"Your book: {book['n']} closed trades, {book['total']:+.2f}R in total, "
+                f"{book['mean']:+.2f}R a trade, {book['win_pct']:.0f}% winners"]
+    except Exception:
+        bits = [f"Your book: {len(closed)} closed trades"]
     if not open_t:
         bits.append("nothing open right now")
     for r in open_t:

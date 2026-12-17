@@ -106,9 +106,13 @@ def main():
         rr = f"{mv/dist:.2f}R" if dist and dist > 0 else "-"
         lines.append(f"| {r['id']} | {r.get('strategy','-'):<11} | {r['instrument']:<8} | {r['side']:<5} "
                      f"| {entry:>10.2f} | {px:>10.2f} | {mv:>+7.2f}% | {rr:>6} "
-                     f"| {(f'{dist:.2f}%' if dist else '-'):>7} | {to_liq:>7} | {held:>4}d "
-                     f"| {pnl:>+8.0f} |")
+                     f"| {(f'{dist:.2f}%' if dist else '-'):>7} | {to_liq:>7} | {held:>4}d |")
 
+    try:
+        import units as _units
+        _book = _units.book_r(all_rows)
+    except Exception:
+        _book = {"n": 0, "total": 0.0, "mean": 0.0, "win_pct": 0.0, "best": 0.0, "worst": 0.0}
     realised = sum(float(r["pnl_dkk"] or 0) for r in closed)
     fees = sum(float(r["fees_dkk"] or 0) for r in closed)
     equity = eq0 + realised + total_unreal
@@ -128,12 +132,13 @@ def main():
 
     out = [f"# Paper portfolio, {date.today().isoformat()}",
            f"_generated {datetime.now().strftime('%Y-%m-%d %H:%M')} by cron, read only_", "",
-           f"Equity **{equity:,.0f} DKK** (start {eq0:,.0f})  |  unrealised {total_unreal:+,.0f} DKK  "
-           f"|  realised {realised:+,.0f} DKK  |  fees {fees:,.0f} DKK  |  drawdown {dd:+.1f}%", "",
+           f"Closed **{len(closed)} trades in {_book['total']:+.2f}R** ({_book['mean']:+.2f}R a trade, "
+           f"{_book['win_pct']:.0f}% winners, best {_book['best']:+.2f}R, worst {_book['worst']:+.2f}R)  "
+           f"|  open {len(open_rows)}  |  drawdown from the R peak {dd:+.1f}%", "",
            f"Open positions {len(open_rows)}  |  closed {len(closed)}  |  round trips this month {trips}"
            f"/{c.get('max_round_trips_per_month','-')}  |  USD/DKK {fx:.4f}", "",
-           "| id | strategy | instrument | side | entry | last | move | R | to stop | to liq | held | PnL DKK |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+           "| id | strategy | instrument | side | entry | last | move | R | to stop | to liq | held |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
     out += lines if lines else ["| - | - | no open positions | | | | | | | | |"]
     out += ["", "## By strategy", ""]
     for k, s in sorted(per_strat.items()):

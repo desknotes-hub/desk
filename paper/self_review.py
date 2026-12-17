@@ -39,8 +39,12 @@ DRY = "--dry" in sys.argv
 PROMOTE_AFTER = 15
 RETIRE_AFTER = 15
 THIN_LOSS_LIMIT = 2
-FULL_RISK = 10.0
-HALF_RISK = 5.0
+# 2026-12-17: sizing is a percentage of a virtual notional, and config.json caps a trade at 2% of it.
+# These two numbers are the state machine's ends: probation runs at half the cap, full size is the cap.
+# Before this the machine wanted 10%, which the gate then refused, so every promotion ended in a blocked
+# order -- the rules looked risk-hungry and in fact could not trade at all.
+FULL_RISK = 2.0
+HALF_RISK = 1.0
 HALT_DRAWDOWN = 50.0
 
 FRESH = {
@@ -62,8 +66,8 @@ def by_strategy(rows):
     out = {}
     for r in rows:
         st = r.get("strategy", "")
-        d = out.setdefault(st, {"open": 0, "closed": 0, "net": 0.0, "wins": 0, "losses": 0,
-                                "gross": 0.0, "fees": 0.0})
+        d = out.setdefault(st, {"open": 0, "closed": 0, "net": 0.0, "net_r": 0.0, "wins": 0,
+                                "losses": 0, "gross": 0.0, "fees": 0.0})
         if r.get("status") == "open":
             d["open"] += 1
         elif r.get("status") == "closed":
@@ -73,6 +77,11 @@ def by_strategy(rows):
                 fee = float(r.get("fees_dkk") or 0)
             except ValueError:
                 continue
+            try:
+                import units
+                d["net_r"] += (units.trade_r(r) or 0.0)
+            except Exception:
+                pass
             d["net"] += pnl
             d["gross"] += pnl + fee
             d["fees"] += fee
@@ -108,19 +117,19 @@ def decide(stats, eq, hi):
         out["breakout-long"] = (0.0, "halted", f"equity {eq:.0f} is more than {HALT_DRAWDOWN:g}% "
                                               f"below its peak {hi:.0f}")
     elif s["closed"] >= RETIRE_AFTER and s["net"] < 0:
-        out["breakout-long"] = (0.0, "retired", f"{s['closed']} closed trades, net {s['net']:+.0f} DKK")
+        out["breakout-long"] = (0.0, "retired", f"{s['closed']} closed trades, net {s.get('net_r', 0.0):+.2f}R")
     elif s["closed"] >= PROMOTE_AFTER and s["net"] > 0:
-        out["breakout-long"] = (FULL_RISK, "full", f"{s['closed']} closed trades, net {s['net']:+.0f} DKK")
+        out["breakout-long"] = (FULL_RISK, "full", f"{s['closed']} closed trades, net {s.get('net_r', 0.0):+.2f}R")
     else:
         out["breakout-long"] = (HALF_RISK, "probation",
-                                f"{s['closed']} closed of {PROMOTE_AFTER} needed, net {s['net']:+.0f} DKK")
+                                f"{s['closed']} closed of {PROMOTE_AFTER} needed, net {s.get('net_r', 0.0):+.2f}R")
 
     s = stats.get("rel-weak-short", {"closed": 0, "losses": 0, "net": 0.0})
     if s["losses"] >= THIN_LOSS_LIMIT:
         out["rel-weak-short"] = (0.0, "retired", f"{s['losses']} closed losses on an 18-trade edge")
     else:
         out["rel-weak-short"] = (HALF_RISK, "probation",
-                                 f"{s['losses']} losses of {THIN_LOSS_LIMIT}, net {s['net']:+.0f} DKK")
+                                 f"{s['losses']} losses of {THIN_LOSS_LIMIT}, net {s.get('net_r', 0.0):+.2f}R")
     return out
 
 
@@ -184,15 +193,20 @@ def main():
     stale = [f"{n} {d}" for n, age, d in fresh if age is None or age > FRESH[n][1]]
     bot = bot_running()
 
+    try:
+        import units
+        _b = units.book_r(rows)
+    except Exception:
+        _b = {"n": 0, "total": 0.0, "mean": 0.0, "win_pct": 0.0, "best": 0.0, "worst": 0.0}
     lines = [f"# Self review, {date.today()}", "",
-             f"Equity {eq:.0f} DKK, peak {hi:.0f} DKK, drawdown "
-             f"{100 * (1 - eq / hi) if hi else 0:.1f}%", "",
+             f"Closed {_b['n']} trades, {_b['total']:+.2f}R in total, {_b['mean']:+.2f}R a trade, "
+             f"{_b['win_pct']:.0f}% winners, best {_b['best']:+.2f}R, worst {_b['worst']:+.2f}R", "",
              "## Rules", "",
-             "| strategy | state | risk | closed | net DKK | why |", "|---|---|---|---|---|---|"]
+             "| strategy | state | risk | closed | net R | why |", "|---|---|---|---|---|---|"]
     for k in ("breakout-long", "rel-weak-short"):
         s = stats.get(k, {"closed": 0, "net": 0.0})
         lines.append(f"| {k} | {state[k]['state']} | {state[k]['risk_pct']:g}% | {s['closed']} | "
-                     f"{s['net']:+.0f} | {state[k]['why']} |")
+                     f"{s.get('net_r', 0.0):+.2f} | {state[k]['why']} |")
     lines += ["", "## Changes this run", ""]
     lines += [f"- {c}" for c in changes] or ["- none"]
     lines += ["", "## Plumbing", "", "| check | age | note |", "|---|---|---|"]
@@ -208,7 +222,7 @@ def main():
         json.dump(state, open(STATE, "w"), indent=1)
     print(text)
 
-    summary = (f"self review {date.today()}: equity {eq:.0f} DKK, "
+    summary = (f"self review {date.today()}: {_b['n']} closed, {_b['total']:+.2f}R, "
                + ", ".join(f"{k} {risk:g}% {st}" for k, (risk, st, _) in decisions.items())
                + (f"; {len(changes)} size change(s)" if changes else "")
                + (f"; STALE: {', '.join(problems)}" if problems else "; plumbing ok"))

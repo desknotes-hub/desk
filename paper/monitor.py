@@ -144,13 +144,15 @@ def close_trade(r, price, reason, c):
     r["fees_dkk"] = f"{fees:.2f}"
     r["pnl_dkk"] = f"{gross - fees:.2f}"
     r["exit_reason"] = reason
-    log(f"CLOSE #{r['id']} {r['instrument']} {r['side']} at {price:.2f} by {reason}: net {gross - fees:+.0f} DKK")
+    # the log and the alert speak R, not kroner: there is no account to report a balance of
+    r_mult = ((price / entry) - 1) * side / 0.10 - (2 * float(r["fee_bps"] or 0) / 10000.0) / 0.10
+    log(f"CLOSE #{r['id']} {r['instrument']} {r['side']} at {price:.2f} by {reason}: net {r_mult:+.2f}R")
     if reason.startswith(("stop", "trail")):
         # a stop is the one event worth waking him for
         try:
             from alert import high
             high(f"STOPPED OUT: {r['instrument']} {r['side']} #{r['id']} at {price:.2f} "
-                 f"({reason}), net {gross - fees:+.0f} DKK", key=f"stop:{r['id']}")
+                 f"({reason}), net {r_mult:+.2f}R", key=f"stop:{r['id']}")
         except Exception as e:
             log(f"stop alert failed: {e}")
 
