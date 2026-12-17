@@ -951,6 +951,8 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
             f"<footer><p class=\"status\">desk notes · No. {issue_no()} · "
             + (f"page {folio(path, notes)} · " if folio(path, notes) else "")
             + f"{date.today():%d %b %Y} · all figures derived</p>"
+            f"<p class=\"status\">sheet rebuilt 08:10 daily · rules audited nightly · "
+            f"research check Sundays</p>"
             f"<p>A paper trading desk on a home server, written up as it happens. Nothing here "
             f"is investment advice.</p><p><a href=\"mailto:{CONTACT}\">{CONTACT}</a>"
             f" · <a href=\"{SITE_URL}/feed.xml\">rss</a></p></footer>"
