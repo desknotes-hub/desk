@@ -20,21 +20,21 @@ body{margin:0;color:var(--ink);font:17px/1.65 var(--serif);
   background-position:0 -1px,0 0;
   -webkit-font-smoothing:antialiased}
 body::before{content:"";display:block;height:5px;background:var(--ink)}
-main{max-width:62rem;margin:0 auto;padding:0 1.2rem 4rem;background:var(--paper);
+main{max-width:62rem;margin:0 auto;padding:.2rem 1.2rem 4rem;background:var(--paper);
   box-shadow:0 0 0 1px var(--rule),0 16px 40px rgba(20,17,15,.06)}
 main>p,main>ul,main>ol,main>blockquote{max-width:34rem}
 
 /* tabs, the way a workbook has tabs */
 body>nav{max-width:62rem;margin:0 auto;display:flex;align-items:stretch;gap:0;
   font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;
-  border-bottom:1px solid var(--ink);padding-top:1.1rem;background:var(--paper)}
+  border-bottom:1px solid var(--ink);padding-top:0;background:var(--paper)}
 body>nav .brand{border:0;display:flex;align-items:center;gap:.55rem;margin-right:auto;
-  padding:0 .9rem 0 .2rem;font-family:var(--serif);font-size:1.05rem;font-weight:700;
+  padding:.8rem .9rem .7rem .2rem;font-family:var(--serif);font-size:1.05rem;font-weight:700;
   letter-spacing:-.01em;text-transform:none;color:var(--ink)}
 body>nav .brand i{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:50%;position:relative}
 body>nav .brand i::after{content:"";position:absolute;inset:4px 2px auto;border-top:1.5px dashed var(--signal)}
 body>nav .spacer{display:none}
-body>nav a.navlink{border:0;color:var(--muted);padding:.55rem .95rem;border:1px solid transparent;
+body>nav a.navlink{border:0;color:var(--muted);padding:.8rem .95rem .7rem;border:1px solid transparent;
   border-bottom:0;position:relative;top:1px}
 body>nav a.navlink:hover{color:var(--ink);background:var(--cell)}
 body>nav a.navlink.on{color:var(--ink);background:var(--paper);border-color:var(--ink);
@@ -55,6 +55,7 @@ h2{font-size:1.18rem;margin:2.8rem 0 .6rem;max-width:34rem;font-family:var(--mon
 h3{font-size:1rem;margin:1.6rem 0 .3rem}
 .eyebrow,.kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
   color:var(--signal);margin:1.6rem 0 .7rem}
+main>p:first-child,main>.hero>p:first-child,main>header>p:first-child{margin-top:.9rem}
 .lede{font-size:1.1rem;line-height:1.62;color:var(--ink-2);max-width:32rem}
 a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
 a:hover{color:var(--signal);border-bottom-color:var(--signal)}
@@ -70,6 +71,7 @@ img{max-width:100%;height:auto}
   border:1px solid var(--ink);background:var(--paper);font-family:var(--mono)}
 .strip>*{padding:.75rem .9rem;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid)}
 .strip>:last-child{border-right:0}
+@media (max-width:640px){.strip>:last-child:nth-child(odd){grid-column:1/-1}}
 .strip b{display:block;font-size:1.12rem;font-weight:600;letter-spacing:-.02em}
 .strip span{display:block;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:.15rem}
 .strip .up b{color:var(--ledger)}.strip .down b{color:var(--signal)}
@@ -130,6 +132,7 @@ table.state td:nth-child(5),table.state th:nth-child(5){text-align:left}
 .formula .fx{color:var(--signal);border-right:1px solid var(--rule);padding-right:.6rem}
 .formula .cellref{color:var(--muted);border-right:1px solid var(--rule);padding-right:.6rem}
 .formula .expr{color:var(--ink-2);overflow-x:auto;white-space:nowrap}
+@media (max-width:640px){.formula{flex-wrap:wrap}.formula .expr{white-space:normal;overflow:visible;font-size:.7rem}}
 
 /* the home page shows the actual sheet, in miniature */
 .preview{margin:2.2rem 0 1rem;border:1px solid var(--ink);background:var(--paper)}
@@ -206,5 +209,21 @@ footer p{margin:.25rem 0}
   .strip>*{padding:.6rem .7rem}
   table{display:block;overflow-x:auto}
   th,td{padding:.42rem .45rem;font-size:.74rem}
+  /* the data tables restack as rows: no horizontal scrolling to read a number */
+  table.state,table.mini{display:block;border:0;background:none}
+  table.state thead,table.mini thead{display:none}
+  table.state tbody,table.mini tbody{display:block}
+  table.state tr,table.mini tr{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .9rem;
+    border:1px solid var(--ink);background:var(--paper);padding:.7rem .8rem;margin:0 0 .7rem}
+  table.state tr:nth-child(even),table.mini tr:nth-child(even){background:var(--cell)}
+  table.state td,table.mini td{display:flex;flex-direction:column;align-items:flex-start;
+    border:0;padding:0;white-space:normal;text-align:left;font-size:.8rem}
+  table.state td::before,table.mini td::before{content:attr(data-label);font-family:var(--mono);
+    font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.1rem}
+  table.state td.x,table.mini td.x{display:none}
+  table.state td:nth-child(2),table.mini td:nth-child(2){grid-column:1/-1;font-size:1rem;
+    padding-bottom:.35rem;border-bottom:1px solid var(--rule);margin-bottom:.3rem}
+  table.state td:nth-child(3){grid-column:1/-1}
+  table.state td:nth-child(3)::before{display:none}
   .row{grid-template-columns:1fr}
 }
