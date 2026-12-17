@@ -463,6 +463,18 @@ table.state td:nth-child(5),table.state th:nth-child(5){text-align:left}
 
 /* index rows read like records, not cards: one hairline between, never two */
 .rows{margin:.4rem 0 0}
+/* the notes index: a scannable list rather than a second wall of prose */
+ul.idx{list-style:none;margin:.2rem 0 2.2rem;padding:0;column-count:2;column-gap:2.6rem;
+  column-rule:1px solid var(--rule)}
+ul.idx li{break-inside:avoid;padding:.55rem 0 .6rem;border-bottom:1px solid var(--grid)}
+ul.idx a{text-decoration:none}
+ul.idx time{font-variant-numeric:tabular-nums;font-size:.72rem;letter-spacing:.09em;
+  color:var(--muted);display:block;margin-bottom:.1rem}
+ul.idx .title{font-family:var(--didone);font-size:1.02rem;line-height:1.25;display:block}
+ul.idx .kind{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--signal)}
+ul.idx p{margin:.18rem 0 0;font-size:.86rem;line-height:1.4;color:var(--muted)}
+h2 .count{font-size:.7rem;color:var(--muted);letter-spacing:.08em;font-family:var(--text)}
+@media (max-width:900px){ul.idx{column-count:1;column-rule:0}}
 .row{display:grid;grid-template-columns:5.6rem 1fr;gap:.1rem 1.1rem;padding:.8rem .1rem;
   border-bottom:1px solid var(--grid);border-left:0;border-top:0}
 .row:hover{background:rgba(164,38,44,.05)}
@@ -1064,7 +1076,7 @@ def shell(title, body, desc="", up="", path="", kind="website", day=None, sectio
                 for sec, label, href in (
                     ("desk", "desk", "state.html"),
                     ("evidence", "evidence", "gates.html"),
-                    ("notes", "notes", "index.html#notes"),
+                    ("notes", "notes", "notes.html"),
                     ("work", "work", "work.html"),
                 ))
             + "</nav>"
@@ -1090,7 +1102,7 @@ def rss(posts_meta):
 
     items = []
     newest_day = max((m[3] for m in posts_meta), default=str(date.today()))
-    for slug, title, blurb, day in posts_meta:
+    for slug, title, blurb, day, *_ in posts_meta:
         items.append(f"<item><title>{html.escape(title)}</title>"
                      f"<link>{SITE_URL}/notes/{slug}.html</link>"
                      f"<guid>{SITE_URL}/notes/{slug}.html</guid>"
@@ -1249,13 +1261,51 @@ def preview_sheet(limit=4):
 N_TRADES, N_GATES = 0, 0
 
 
+THEME_BLURB = {
+    "the rules": "Does the strategy hold up: the tests, the failures, and what survived them",
+    "the numbers": "Where a figure comes from, and why it stops reproducing",
+    "the desk": "Running it: sizing, plumbing, the state page, the instruments",
+    "the site": "Publishing without leaking the private book",
+}
+THEME_ORDER = ["the rules", "the numbers", "the desk", "the site"]
+
+
+def notes_index(meta):
+    """A front door for the notes.
+
+    Twenty-eight pieces of equal weight in one list is a wall, not an archive: a reader who arrives from
+    a link and wants to know whether this desk is worth reading has no way in. Grouping by theme is the
+    cheapest fix that does not invent anything, and the theme is a property of the post (site_posts.json)
+    rather than a guess at render time.
+    """
+    by_theme = {}
+    for slug, title, blurb, day, theme, kind in meta:
+        by_theme.setdefault(theme, []).append((day, slug, title, blurb, kind))
+    count = sum(len(v) for v in by_theme.values())
+    body = [f'<p class="lede">{count} pieces, newest first, grouped by what they are about. The essays '
+            f'argue one thing each; the notes record what the code or the market did.</p>']
+    for theme in THEME_ORDER + [t for t in by_theme if t not in THEME_ORDER]:
+        items = sorted(by_theme.get(theme) or [], key=lambda r: r[0], reverse=True)
+        if not items:
+            continue
+        body.append(f'<h2>{theme} <span class="count">{len(items)}</span></h2>'
+                    f'<p class="plabel">{THEME_BLURB.get(theme, "")}</p><ul class="idx">')
+        for day, slug, title, blurb, kind in items:
+            body.append(f'<li><a href="notes/{slug}.html"><time>{day}</time>'
+                        f'<span class="title">{html.escape(title)}</span>'
+                        f'<span class="kind">{kind}</span></a>'
+                        f'<p>{html.escape(blurb or "")}</p></li>')
+        body.append("</ul>")
+    return "".join(body)
+
+
 def main():
     posts = CURATED
     probation = _probation_label()
     global N_TRADES, N_GATES
     N_TRADES, N_GATES = counts()
     if os.path.exists(POSTS):
-        posts = [(p["src"], p["title"], p["blurb"], p.get("kind", "note"))
+        posts = [(p["src"], p["title"], p["blurb"], p.get("kind", "note"), p.get("theme") or "")
                  for p in json.load(open(POSTS))]
     os.makedirs(os.path.join(OUT, "notes"), exist_ok=True)
     open(os.path.join(OUT, "style.css"), "w").write(CSS)
@@ -1281,7 +1331,7 @@ def main():
             f.write(data)
 
     rendered = []
-    for src, title, blurb, kind in posts:
+    for src, title, blurb, kind, theme in posts:
         path = os.path.join("/srv/library", src)
         if not os.path.exists(path):
             print(f"missing {src}")
@@ -1290,7 +1340,7 @@ def main():
         slug = os.path.basename(src).replace(".md", "")
         day = slug[:10]
         words = len(re.findall(r"\b\w+\b", re.sub(r"```.*?```", " ", body, flags=re.S)))
-        rendered.append(dict(slug=slug, title=title, blurb=blurb, day=day, kind=kind,
+        rendered.append(dict(slug=slug, title=title, blurb=blurb, day=day, kind=kind, theme=theme,
                              body=body, words=words, mins=max(1, round(words / 220))))
 
     def byline(p):
@@ -1342,7 +1392,8 @@ def main():
                       f"<span><span class=\"kind\">{html.escape(p['kind'])}</span>"
                       f"<span class=\"t\">{html.escape(p['title'])}</span>"
                       f"<p>{html.escape(p['blurb'])}</p></span></a>"))
-        meta.append((p["slug"], p["title"], p["blurb"], p["day"]))
+        meta.append((p["slug"], p["title"], p["blurb"], p["day"], p.get("theme") or "the desk",
+                     p["kind"]))
 
     newest = max((m[3] for m in meta), default=str(date.today()))
     # the editorial order in site_posts.json decides "Latest", not alphabetical slug order: with three
@@ -1412,9 +1463,13 @@ def main():
     open(os.path.join(OUT, "work.html"), "w").write(shell(
         "Work", "<div class=\"prose\">" + md(HIRE) + PAY + "</div>", "Automation work: scheduled data jobs, monitoring, tested backups.",
         path="work.html", section="work"))
+    open(os.path.join(OUT, "notes.html"), "w").write(shell(
+        "Notes and essays", notes_index(meta),
+        "Every note and essay, grouped by theme: the rules, the numbers, the desk, the site.",
+        path="notes.html", section="notes"))
     open(os.path.join(OUT, "feed.xml"), "w").write(rss(meta))
 
-    pages = [("index.html", newest), ("state.html", str(date.today())), ("record.html", newest),
+    pages = [("index.html", newest), ("notes.html", newest), ("state.html", str(date.today())), ("record.html", newest),
              ("gates.html", newest), ("about.html", newest), ("work.html", newest)]
     pages += [(f"notes/{m[0]}.html", m[3]) for m in meta]
     urls = "".join(f"<url><loc>{SITE_URL}/{u}</loc><lastmod>{d}</lastmod></url>"

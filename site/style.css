@@ -171,6 +171,18 @@ table.state td:nth-child(5),table.state th:nth-child(5){text-align:left}
 
 /* index rows read like records, not cards: one hairline between, never two */
 .rows{margin:.4rem 0 0}
+/* the notes index: a scannable list rather than a second wall of prose */
+ul.idx{list-style:none;margin:.2rem 0 2.2rem;padding:0;column-count:2;column-gap:2.6rem;
+  column-rule:1px solid var(--rule)}
+ul.idx li{break-inside:avoid;padding:.55rem 0 .6rem;border-bottom:1px solid var(--grid)}
+ul.idx a{text-decoration:none}
+ul.idx time{font-variant-numeric:tabular-nums;font-size:.72rem;letter-spacing:.09em;
+  color:var(--muted);display:block;margin-bottom:.1rem}
+ul.idx .title{font-family:var(--didone);font-size:1.02rem;line-height:1.25;display:block}
+ul.idx .kind{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--signal)}
+ul.idx p{margin:.18rem 0 0;font-size:.86rem;line-height:1.4;color:var(--muted)}
+h2 .count{font-size:.7rem;color:var(--muted);letter-spacing:.08em;font-family:var(--text)}
+@media (max-width:900px){ul.idx{column-count:1;column-rule:0}}
 .row{display:grid;grid-template-columns:5.6rem 1fr;gap:.1rem 1.1rem;padding:.8rem .1rem;
   border-bottom:1px solid var(--grid);border-left:0;border-top:0}
 .row:hover{background:rgba(164,38,44,.05)}
