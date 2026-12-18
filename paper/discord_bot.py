@@ -14,11 +14,12 @@ Run with /home/agent/.venv-bot/bin/python discord_bot.py
 """
 import csv
 import json
+import re
 import os
 import subprocess
 import sys
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timezone
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PAPER = os.path.join(BASE, "paper.py")
@@ -303,6 +304,34 @@ def selftest():
     return ok and bool(path)
 
 
+INBOX = "/srv/library/_inbox"
+CHAT = os.path.join(INBOX, "chat.jsonl")
+ATTACH = os.path.join(INBOX, "attachments")
+
+
+def _safe(name):
+    keep = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(name or "file"))
+    return keep.strip("-.")[:80] or "file"
+
+
+async def intake(msg):
+    """Store an attachment, or queue a plain message. Returns the paths saved, empty if only text was queued."""
+    os.makedirs(ATTACH, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%S")
+    saved = []
+    for a in msg.attachments:
+        path = os.path.join(ATTACH, f"{stamp}-{_safe(a.filename)}")
+        await a.save(path)
+        saved.append(path)
+    row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "author": str(msg.author), "channel": str(getattr(msg.channel, "name", msg.channel)),
+           "dm": msg.guild is None, "text": (msg.content or "")[:4000], "files": saved}
+    with open(CHAT, "a") as f:
+        f.write(json.dumps(row) + "\n")
+    print(f"inbox: {len(saved)} file(s), {len(row['text'])} chars", flush=True)
+    return saved
+
+
 def main():
     token = conf().get("discord_token")
     if not token:
@@ -319,9 +348,21 @@ def main():
 
     @client.event
     async def on_message(msg):
-        if msg.author.bot or not (msg.content or "").startswith("!"):
+        if msg.author.bot:
             return
         if str(msg.author.id) not in allowed_ids():
+            return
+        # Anything that is not a command is kept: files land on disk, words land in the inbox queue.
+        # A webhook can only write to Discord; the bot can read, which is why uploads work here.
+        if msg.attachments or not (msg.content or "").startswith("!"):
+            try:
+                saved = await intake(msg)
+                if saved:
+                    await msg.channel.send(small("saved: " + ", ".join(saved)))
+                else:
+                    await msg.add_reaction("\N{WHITE HEAVY CHECK MARK}")
+            except Exception as e:
+                await msg.channel.send(small(f"intake error: {e}")[:400])
             return
         try:
             if msg.content.startswith("!chart"):

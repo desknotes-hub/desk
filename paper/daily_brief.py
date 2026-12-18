@@ -18,7 +18,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 REP = os.path.join(BASE, "reports")
 WATCH = {"S&P 500": "^GSPC", "Nasdaq 100": "^NDX", "C25": "^OMXC25", "VIX": "^VIX",
          "BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "NEAR": "NEAR-USD",
-         "US 10y": "^TNX", "USD/DKK": "DKK=X"}
+         "US 10y": "^TNX"}
 DRY = "--dry" in sys.argv
 
 
@@ -144,8 +144,7 @@ def main():
     money = []
     if t10:
         money.append(f"US 10y {t10['px']:.2f}%")
-    if fx:
-        money.append(f"dollar {fx['px']:.2f} kr")
+
     if money:
         simple.append("**Money**  " + ", ".join(money))
     try:

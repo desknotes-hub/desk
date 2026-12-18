@@ -8,6 +8,8 @@ Run by cron at 23:30 server time. Writes:
 """
 import csv
 import json
+
+from units import trade_r
 import os
 import sys
 import urllib.request
@@ -95,6 +97,10 @@ def main():
         s["n"] += 1
         s["mv"].append(mv)
         s["pnl"] += pnl
+        # the same position in R: the unit this desk publishes, derived from prices rather than from a balance
+        move_r = ((px / entry - 1) * side) / 0.10 if entry else 0.0
+        s.setdefault("rv", []).append(move_r)
+        s.setdefault("risk", []).append(move_r)
 
         if stop and dist is not None and dist <= 0:
             flags.append(f"STOP BREACHED: {r['instrument']} at {px}, stop {stop}")
@@ -136,20 +142,23 @@ def main():
            f"{_book['win_pct']:.0f}% winners, best {_book['best']:+.2f}R, worst {_book['worst']:+.2f}R)  "
            f"|  open {len(open_rows)}  |  drawdown from the R peak {dd:+.1f}%", "",
            f"Open positions {len(open_rows)}  |  closed {len(closed)}  |  round trips this month {trips}"
-           f"/{c.get('max_round_trips_per_month','-')}  |  USD/DKK {fx:.4f}", "",
+           f"/{c.get('max_round_trips_per_month','-')}", "",
            "| id | strategy | instrument | side | entry | last | move | R | to stop | to liq | held |",
            "|---|---|---|---|---|---|---|---|---|---|---|"]
     out += lines if lines else ["| - | - | no open positions | | | | | | | | |"]
     out += ["", "## By strategy", ""]
     for k, s in sorted(per_strat.items()):
         avg = sum(s["mv"]) / len(s["mv"]) if s["mv"] else 0
-        out.append(f"- **{k}**: {s['n']} open, average move {avg:+.2f}%, unrealised {s['pnl']:+,.0f} DKK")
+        rv = s.get("rv") or [0.0]
+        out.append(f"- **{k}**: {s['n']} open, average move {avg:+.2f}%, unrealised "
+                   f"{sum(rv) / len(rv):+.2f}R on average")
     sw = c.get("sweep") or {}
     if sw.get("enabled"):
         due = max(0.0, realised) * sw.get("pct_of_realised", 0) / 100.0
         out += ["", "## Reserve sweep", "",
-                f"- {sw.get('pct_of_realised')}% of realised gains at month end: **{due:,.0f} DKK due** "
-                f"(realised {realised:+,.0f} DKK). Losses are not clawed back from the reserve."]
+                f"- {sw.get('pct_of_realised')}% of realised gains at month end: **{due:,.0f} due** "
+                f"(realised {realised:+,.0f}). Stated in the ledger's own unit, not in an account balance: "
+                f"there is no account, only a notional."]
     try:
         import audit
         rs_, w_ = audit.rows(), audit.wl()

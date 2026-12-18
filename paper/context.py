@@ -150,9 +150,9 @@ def panel():
     if open_t:
         for r in open_t:
             lines.append(f"Book: #{r['id']} {r['side']} {r['instrument']} at {float(r['entry']):,.0f}, "
-                         f"stop {r['stop'] or 'none'}, equity {eq:,.0f} DKK")
+                         f"stop {r['stop'] or 'none'}, risk 0.25% of notional a trade")
     else:
-        lines.append(f"Book: flat, equity {eq:,.0f} DKK")
+        lines.append("Book: flat")
     lines.append("")
     lines.append("Filters marked from the tested sample are evidence; anything else here is a rule "
                  "of thumb and says so.")

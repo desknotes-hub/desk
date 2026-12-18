@@ -118,9 +118,11 @@ def own_legs(s):
         except (TypeError, ValueError):
             continue
         side = 1 if r["side"] == "long" else -1
-        # positive funding means longs pay shorts, so a long bleeds and a short earns
-        dkk = -notional * s["funding_24h"] * side
-        out.append(f"#{r['id']} {r['side']} {notional:,.0f} kr => {dkk:+.2f} kr/day funding")
+        # positive funding means longs pay shorts, so a long bleeds and a short earns. Stated as a share of
+        # notional and in R, because the desk has no account to charge it to any more.
+        pct = -s["funding_24h"] * side
+        out.append(f"#{r['id']} {r['side']} funding {pct * 100:+.3f}% of notional a day "
+                   f"({pct / 0.10:+.3f}R a day)")
     return out
 
 
