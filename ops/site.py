@@ -31,9 +31,9 @@ POSTS = os.path.join(BASE, "site_posts.json")
 CONTACT = "techyyy000@gmail.com"
 OG_IMAGE = os.path.join(BASE, "assets", "og.png")
 SITE_URL = "https://desknotes-hub.github.io/desk"
-# Words per minute used for the "N min read" line. 220 was the first guess and ran long for these short,
-# dense notes; 300 fits a fast technical reader and is what the listing now shows.
-READ_WPM = 300
+# Words per minute used for the "N min read" line. 220 is the standard slow-ish estimate and the original;
+# the cards now say "min read" so the number cannot be mistaken for a timestamp.
+READ_WPM = 220
 LEDGER = "/srv/library/10-topics/dk-algo-trading/paper/trades.csv"
 CURATED = [
     ("10-topics/dk-algo-trading/notes/2026-12-12-the-edge-that-wasnt.md",
@@ -1443,7 +1443,7 @@ def main():
             section="notes", notes=i + 1))
         cards.append((p["kind"], p["day"],
                       f"<a class=\"row\" href=\"notes/{p['slug']}.html\">"
-                      f"<time>{p['day']}<br>{p['mins']} min</time>"
+                      f"<time>{p['day']}<br>{p['mins']} min read</time>"
                       f"<span><span class=\"kind\">{html.escape(p['kind'])}</span>"
                       f"<span class=\"t\">{html.escape(p['title'])}</span>"
                       f"<p>{html.escape(p['blurb'])}</p></span></a>"))
