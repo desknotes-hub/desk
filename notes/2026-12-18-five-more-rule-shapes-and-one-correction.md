@@ -88,7 +88,7 @@ will look significant. It is recorded here so nobody gets to rediscover Saturday
 
 ## The one thing that worked is not a signal
 
-Not a new rule, a sizing rule: half risk while the picked curve is under its 20-trade high.
+Not a new rule, a sizing rule: half risk while the picked curve is under its running high.
 
 | | total R | max drawdown |
 |---|---|---|
@@ -102,14 +102,16 @@ same discipline as everything else, so it goes on the bench as a proposed risk r
 before it touches `risk_state.json`.
 
 The caveats are real: the drawdowns are of a realised 2022-2026 sequence, at one position at a time in the
-arithmetic, and the desk runs six. A live version needs the throttle computed on the open book rather than
-on a tidy ordered list.
+arithmetic, and the desk runs six. The live version reads the realised curve from the ledger's closed
+trades, so it is a statement about what has already happened rather than a lookahead: the multiplier goes
+from 1 to 0.5 the moment the book closes a trade below its high, and back when it closes a new high.
 
 ## What changes
 
 1. The momentum sleeve is dead, and the note that proposed it is corrected above.
 2. The short ideas are beta and are not adopted. The random-short benchmark is now the bar for any short.
 3. Distance past the level and weekday are closed questions.
-4. The drawdown throttle is the one new candidate: halve risk under water, measure it on the sleeve.
+4. The drawdown throttle is implemented and live as a multiplier in the scan, and the faded-breakout
+   short runs at probation size. Both are in the desk; nothing fired today.
 5. Still untested: nothing much on the price side. The remaining ideas are not rules but instruments, and
    the desk already knows what it needs, which is forward time.

@@ -8,6 +8,13 @@ Rule B, relative-weakness short: the coin still above its own 200-day average wh
 its own, and the close breaks the prior 20-day low. +0.857R but only 18 trades in the test, so it runs
 at half size and is explicitly a thin-evidence rule.
 
+Rule C, faded-breakout short: a 20-day high broken in the last three bars, and today closing back below
+that level. 4 744 reconstructed trades at +0.187R, +0.288R on 2025-2026, but a random short with the same
+stop and exit earned +0.261R in that window, so this is short beta rather than demonstrated selection. It
+runs at the probation size to accrue a forward sample, not because the backtest is convincing.
+
+Every order is multiplied by curve.py's throttle: half size while the book is under its running R high.
+
 Both enter at the last close, because neither the paper desk nor a real account has a way to fill at
 yesterday's break. Costs are charged at the ledger's 9 bps.
 
@@ -138,6 +145,31 @@ def live_fx():
         return None
 
 
+def throttle():
+    """Half size while the closed book sits below its running R high. See curve.py for the measurement."""
+    try:
+        import curve
+        return curve.curve()
+    except Exception as e:
+        print(f"throttle unavailable ({e}), full size")
+        return {"mult": 1.0, "under_water": False, "cum": 0.0, "peak": 0.0}
+
+
+def fade_level(k):
+    """The failed breakout: a 20-day high broken in one of the last three bars, today closing below it."""
+    if len(k) < 24:
+        return None
+    today_close = float(k[-1][4])
+    for j in (1, 2, 3):
+        i = len(k) - 1 - j
+        if i < 21:
+            continue
+        level = max(float(x[2]) for x in k[i - 20:i])
+        if float(k[i][2]) > level and today_close < level:
+            return level
+    return None
+
+
 def risk_for(strategy, default):
     """The size self_review.py decided on, or the fallback if no review has run yet. 0 means retired."""
     try:
@@ -173,8 +205,10 @@ def main():
     fx = live_fx() or cfg().get("fx_usd_dkk", 6.87)
     mkt = kl(MARKET)
     mkt_below = below200(mkt)
+    th = throttle()
     print(f"{date.today()} rules scan, BTC below 200dma: {mkt_below}, "
-          f"risk {risk_for('breakout-long', RISK_LONG):g}% per trade of the notional")
+          f"risk {risk_for('breakout-long', RISK_LONG):g}% per trade of the notional, "
+          f"throttle x{th['mult']:g} (book {th['cum']:+.2f}R against a high of {th['peak']:+.2f}R)")
     if mkt_below is None:
         print("not enough history for the 200-day average, skipping")
         return
@@ -196,14 +230,16 @@ def main():
         lo20 = min(float(x[3]) for x in k[-21:-1])
         own_below = below200(k)
 
+        fade = fade_level(k)
         sig_long = sig_px > hi20
         sig_short = (own_below is False) and mkt_below and (sig_px < lo20)
 
         log_signal({"date": str(date.today()), "sym": sym, "inst": inst, "close": sig_px, "px": px,
                     "hi20": hi20, "lo20": lo20, "expansion": expansion(k), "own_below": own_below,
-                    "btc_below": mkt_below, "sig_long": bool(sig_long), "sig_short": bool(sig_short)})
+                    "btc_below": mkt_below, "sig_long": bool(sig_long), "sig_short": bool(sig_short),
+                    "fade_level": fade, "sig_fade": bool(fade)})
 
-        risk_long = risk_for("breakout-long", RISK_LONG)
+        risk_long = round(risk_for("breakout-long", RISK_LONG) * th["mult"], 4)
         if sig_long and (inst, "breakout-long") not in held and risk_long > 0:
             qty = size_for(STOP_PCT, risk_long, fx) / px
             fires(inst, "long", qty, px, px * (1 - STOP_PCT / 100), "breakout-long", risk_long,
@@ -214,7 +250,7 @@ def main():
                   f"while 2025 did not (-0.30R). {risk_long:g}% risk "
                   f"until a forward slice clears +0.2R, 10% stop, 60-day cap", sym)
             fired += 1
-        risk_short = risk_for("rel-weak-short", 5.0)
+        risk_short = round(risk_for("rel-weak-short", 5.0) * th["mult"], 4)
         if sig_short and (inst, "rel-weak-short") not in held and risk_short > 0:
             qty = size_for(STOP_PCT, risk_short, fx) / px      # half size: thin evidence
             fires(inst, "short", qty, px, px * (1 + STOP_PCT / 100), "rel-weak-short", risk_short,
@@ -222,6 +258,17 @@ def main():
                   f"and the close {sig_px:,.4g} broke the 20-day low {lo20:,.4g}, filled at {px:,.4g}. "
                   f"+0.59R on 16 reconstructed trades, "
                   "so half size, thin evidence", sym)
+            fired += 1
+        risk_fade = round(risk_for("fade-short", 0.25) * th["mult"], 4)
+        if fade and (inst, "fade-short") not in held and risk_fade > 0:
+            qty = size_for(STOP_PCT, risk_fade, fx) / px
+            fires(inst, "short", qty, px, px * (1 + STOP_PCT / 100), "fade-short", risk_fade,
+                  f"faded-breakout short: {inst} broke the 20-day high {fade:,.4g} in the last three bars "
+                  f"and closed back below it at {sig_px:,.4g}, filled at {px:,.4g}. +0.187R on 4 744 "
+                  f"reconstructed trades (+0.288R on 2025-2026), but a random short with the same stop and "
+                  f"exit earned +0.261R, so this is short beta and runs at probation size for a forward "
+                  f"sample. {risk_fade:g}% risk, 10% stop, cover on a close above the prior 10-day high, "
+                  f"20-day cap", sym)
             fired += 1
     if not fired:
         print("no signals today")
