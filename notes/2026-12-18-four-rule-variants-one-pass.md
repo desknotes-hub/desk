@@ -48,6 +48,11 @@ edge.
 
 ## Cross-sectional momentum: real, weak, and worth keeping on the bench
 
+**Correction, later the same day:** the numbers below are wrong. The fill was taken at the signal bar's own
+open, which is a price from before the ranking existed, and filling at the next open turns every variant
+negative (-0.058R for top three overall, -0.187R on the holdout). There is no momentum sleeve. The reasoning
+and the corrected table are in "Five more rule shapes, and one correction".
+
 Every Monday, rank the 47 coins by 60-day return, long the top N, same stop, 20-day exit:
 
 | variant | trades a year | all | holdout |

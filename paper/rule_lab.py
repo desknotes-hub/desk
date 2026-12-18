@@ -227,10 +227,14 @@ def test_xsmom(data):
             for mom, sym, kl, i in ranked[:top_n]:
                 if mom <= 0:
                     continue
-                res = simulate_exit(kl, i, float(kl[i][1]), {"exit_n": 10, "max_days": 20})
+                if i + 1 >= len(kl):
+                    continue
+                # fill at the next open: the ranking uses this bar's close, so this bar's open is a price
+                # from before the signal existed, and filling there is how a momentum backtest invents money
+                res = simulate_exit(kl, i + 1, float(kl[i + 1][1]), {"exit_n": 10, "max_days": 20})
                 if res:
                     R, days, why = res
-                    rows.append({"sym": sym, "entry": day(kl[i][0]), "R": round(R, 3),
+                    rows.append({"sym": sym, "entry": day(kl[i + 1][0]), "R": round(R, 3),
                                  "days": days, "why": why, "mom": round(mom, 3)})
         out[f"top{top_n}"] = {"all": stats(rows),
                               "holdout": stats([x for x in rows if x["entry"][:4] in HOLD]),
