@@ -1215,7 +1215,7 @@ def desk_line():
     eq, start = d.get("equity"), d.get("start_equity")
     money = ""
     rb = d.get("rebase") or {}
-    if rb and not rb.get("closed_since") and eq and start and abs(eq / start - 1) > 0.5:
+    if rb and not rb.get("closed_since"):
         # the book was re-based onto a virtual notional, so a kroner percentage across that date
         # would compare two different accounts. Say the true thing instead.
         money = (f"The book was re-based on "
