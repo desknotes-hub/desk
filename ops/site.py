@@ -31,6 +31,9 @@ POSTS = os.path.join(BASE, "site_posts.json")
 CONTACT = "techyyy000@gmail.com"
 OG_IMAGE = os.path.join(BASE, "assets", "og.png")
 SITE_URL = "https://desknotes-hub.github.io/desk"
+# Words per minute used for the "N min read" line. 220 was the first guess and ran long for these short,
+# dense notes; 300 fits a fast technical reader and is what the listing now shows.
+READ_WPM = 300
 LEDGER = "/srv/library/10-topics/dk-algo-trading/paper/trades.csv"
 CURATED = [
     ("10-topics/dk-algo-trading/notes/2026-12-12-the-edge-that-wasnt.md",
@@ -1393,7 +1396,7 @@ def main():
         day = slug[:10]
         words = len(re.findall(r"\b\w+\b", re.sub(r"```.*?```", " ", body, flags=re.S)))
         rendered.append(dict(slug=slug, title=title, blurb=blurb, day=day, kind=kind, theme=theme,
-                             body=body, words=words, mins=max(1, round(words / 220))))
+                             body=body, words=words, mins=max(1, round(words / READ_WPM))))
 
     def byline(p):
         return (f"{p['day']} · {p['mins']} min read · {html.escape(p['blurb'])}")

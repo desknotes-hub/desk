@@ -26,6 +26,9 @@ import wallets as W
 DATA = os.path.join(BASE, "data", "pump")
 LEADERBOARD = os.path.join(DATA, "leaderboard-solanatracker.json")
 LEADERBOARD_EXPANDED = os.path.join(DATA, "leaderboard-expanded.json")   # 8 platform boards, 150 wallets
+KOLSCAN = os.path.join(DATA, "kolscan.json")      # Solana Tracker KOL leaderboard, 25 named traders
+KOL_MIN_WIN = 50.0                # KOLs are added on their own record: a real hit rate and a trade this week
+KOL_RECENT = ("Dec 15", "Dec 16", "Dec 17", "Dec 18")
 WATCH = os.path.join(DATA, "watchlist.json")
 STATE = os.path.join(DATA, "watchlist-state.json")
 BUYS = W.BUYS
@@ -74,13 +77,59 @@ def build():
                        "first_seen": (old.get(r["wallet"]) or {}).get("first_seen")
                        or datetime.now(timezone.utc).isoformat(timespec="seconds")})
     picked.sort(key=lambda x: -x["realized"])
+    n_lb = len(picked)
+    # the KOL board is a different population: named traders with a public track record, many of them very
+    # active. Only the ones with a hit rate over half and a trade in the last few days are followed.
+    have = {w["wallet"] for w in picked}
+    if os.path.exists(KOLSCAN):
+        for k in json.load(open(KOLSCAN)):
+            if k["wallet"] in have or (k.get("win_rate_pct") or 0) < KOL_MIN_WIN:
+                continue
+            if (k.get("last_trade") or "").strip() not in KOL_RECENT:
+                continue
+            picked.append({"wallet": k["wallet"], "board": "kolscan", "source": "kolscan",
+                           "name": k.get("name"), "realized": None, "roi_pct": k.get("roi_pct"),
+                           "win_rate": k.get("win_rate_pct"), "tokens_d": None, "buys_d": None,
+                           "trades_total": k.get("trades"), "last_trade": k.get("last_trade"),
+                           "first_seen": (old.get(k["wallet"]) or {}).get("first_seen")
+                           or datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            have.add(k["wallet"])
+    n_kol = len(picked) - n_lb
+    # the KOLs and the leaderboard traders mostly trade outside the bonding curve. The wallets that were
+    # actually seen buying new pump.fun launches are already in wallet-buys.jsonl: add the ones caught on at
+    # least two distinct pump mints, skipping the very high mint counts that are market-making bots.
+    try:
+        mints_by = {}
+        for r in P.load(BUYS):
+            w, m = r.get("wallet"), r.get("mint")
+            if w and m and m.endswith("pump") and (r.get("price_sol") or 0) > 0 and w not in have:
+                mints_by.setdefault(w, set()).add(m)
+        for w, ms in sorted(mints_by.items(), key=lambda kv: -len(kv[1])):
+            if len(ms) < 2 or len(ms) > 10:
+                continue
+            picked.append({"wallet": w, "board": "wallet-buys", "source": "ledger",
+                           "name": None, "realized": None, "roi_pct": None, "win_rate": None,
+                           "tokens_d": None, "buys_d": None, "mints_seen": len(ms),
+                           "first_seen": (old.get(w) or {}).get("first_seen")
+                           or datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            have.add(w)
+    except FileNotFoundError:
+        pass
+    n_ledger = len(picked) - n_lb - n_kol
     json.dump(picked, open(WATCH, "w"), indent=1)
-    print(f"watchlist: {len(picked)} of {len(rows)} leaderboard wallets pass "
+    print(f"watchlist: {len(picked)} wallets = {n_lb} of {len(rows)} leaderboard wallets pass "
           f"({MIN_TOKENS_PER_DAY}-{MAX_TOKENS_PER_DAY} tokens/day, {MIN_BUYS_PER_DAY}-{MAX_BUYS_PER_DAY} buys/day, "
-          f">= ${MIN_REALIZED} realised)")
+          f">= ${MIN_REALIZED} realised) + {n_kol} KOLs (win >= {KOL_MIN_WIN}%, traded this week)"
+          f" + {n_ledger} wallets seen buying pump launches on >= 2 mints")
     for w in picked:
-        print(f"  {w['wallet'][:8]}... {str(w['name'])[:18]:18} {w['tokens_d']:>4} tokens/d "
-              f"{w['buys_d']:>4} buys/d roi {w['roi_pct']}% win {w['win_rate']}%")
+        if w.get("source") == "ledger":
+            print(f"  {w['wallet'][:8]}... ledger: {w.get('mints_seen')} pump mints seen")
+        elif w.get("source") == "kolscan":
+            print(f"  {w['wallet'][:8]}... {str(w['name'])[:18]:18} KOL win {w['win_rate']}% "
+                  f"roi {w['roi_pct']}% last {w.get('last_trade')}")
+        else:
+            print(f"  {w['wallet'][:8]}... {str(w['name'])[:18]:18} {w['tokens_d']:>4} tokens/d "
+                  f"{w['buys_d']:>4} buys/d roi {w['roi_pct']}% win {w['win_rate']}%")
     return picked
 
 
@@ -128,7 +177,8 @@ def poll():
         if last:
             params["until"] = last
         sigs = W.rpc("getSignaturesForAddress", [wallet, params])
-        time.sleep(0.3)                              # 19 wallets in a row is enough to draw a 429 if rushed
+        # 30 wallets in a row is enough to draw a 429 if rushed: stagger the calls a little
+        time.sleep(0.5 + 0.02 * (hash(wallet) % 15))
         if sigs is None:
             refused += 1
             continue                                 # skip this wallet, not the run: the others still get read

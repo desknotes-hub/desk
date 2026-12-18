@@ -792,6 +792,7 @@ SLEEVE = {"hold_min": 15, "stop": -0.30, "tp": None, "cost_per_side": 0.03,
 FEATURES = ("fdv", "liq", "liq_over_fdv", "buyers", "trades_per_buyer", "vol_per_trade",
             "turnover", "sell_share", "heat_15m", "heat_60m", "launches_10m")
 
+GIGA_AT = 2.00                  # "giga": best favourable move from the entry price reaching +200%
 STABLE_MARGIN = 0.10            # a feature has to sit this far from 0.5 in both halves, on the same side
 MIN_CLASS = 3                   # an AUC is not computed with fewer than three of either outcome
 DIED_BY_MIN = 30                # died = pool gone inside half an hour; ran = best move reached +50%
@@ -1004,6 +1005,26 @@ def _feature_row(name, entries):
     return row
 
 
+def _giga_row(name, entries):
+    """The same split as _feature_row, for the rare tail instead of the +50% runners: giga is best move >=
+    +200%. Few positives, so the halves test is the only guard against a single token deciding a feature."""
+    pairs = [(r.get(name), r) for r in entries if r.get(name) is not None]
+    if len(pairs) < 10:
+        return None
+    base = len(entries) // 2
+    n_pos = sum(1 for r in entries if (r.get("mfe") or 0) >= GIGA_AT)
+    row = {"n": len(pairs), "giga": n_pos,
+           "auc": auc([v for v, _ in pairs], [(r.get("mfe") or 0) >= GIGA_AT for _, r in pairs])}
+    h = []
+    for half in (entries[:base], entries[base:]):
+        p = [(r.get(name), r) for r in half if r.get(name) is not None]
+        h.append(auc([v for v, _ in p], [(r.get("mfe") or 0) >= GIGA_AT for _, r in p]))
+    row["auc_h1"], row["auc_h2"] = h
+    row["stable"] = bool(h[0] is not None and h[1] is not None and (h[0] - 0.5) * (h[1] - 0.5) > 0
+                         and abs(h[0] - 0.5) >= STABLE_MARGIN and abs(h[1] - 0.5) >= STABLE_MARGIN)
+    return row
+
+
 def tune():
     """The filter screen, run on a schedule rather than when someone remembers to look, because a screen run
     only when it is convenient is a screen run until it says something convenient."""
@@ -1019,6 +1040,9 @@ def tune():
         print("tune: no entries yet, nothing to screen")
         json.dump(out, open(os.path.join(BASE, "reports", "pump-tune.json"), "w"), indent=1)
         return out
+    out["giga_at"] = GIGA_AT
+    out["giga"] = {"positive": sum(1 for r in entries if (r.get("mfe") or 0) >= GIGA_AT),
+                   "features": {}, "stable": []}
     for name in FEATURES:
         row = _feature_row(name, entries)
         if row:
@@ -1028,6 +1052,14 @@ def tune():
                                           "auc_all": row["auc_" + o],
                                           "auc_h1": row["auc_" + o + "_h1"],
                                           "auc_h2": row["auc_" + o + "_h2"], "n": row["n"]})
+        g = _giga_row(name, entries)
+        if g:
+            out["giga"]["features"][name] = g
+            if g["stable"]:
+                out["giga"]["stable"].append(name)
+    if out["giga"]["stable"]:
+        print(f"tune: giga >= {GIGA_AT:+.0%} has stable features {', '.join(out['giga']['stable'])} "
+              f"(n {out['giga']['positive']})")
     out["matured"] = sum(1 for r in entries if r["matured"])
     peaks = [r["peak_fdv"] for r in entries if r.get("peak_fdv")]
     if peaks:
