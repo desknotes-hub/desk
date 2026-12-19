@@ -25,7 +25,19 @@ CFG = os.path.join(BASE, "alerts.json")
 STATE = os.path.join(BASE, "reports", "alerts_state.json")
 DEFAULT_WEBHOOK = os.path.expanduser("~/.config/goose/notify.json")
 REPEAT_HOURS = 4
+# keys whose messages are about the book and go quiet while it is paper
+BOOK_KEYS = {"move", "level", "ext", "nearstop", "funding", "killswitch", "weekly", "brief",
+             "selfreview", "fund", "chart"}
 DRY = "--dry" in sys.argv
+
+
+def book_enabled():
+    """False puts the book notices to sleep while everything is paper. Only the messages *about the book*
+    consult this: news and job alerts use their own senders."""
+    try:
+        return bool(json.load(open(os.path.join(BASE, "config.json"))).get("notify_book", True))
+    except Exception:
+        return True
 
 
 def webhook():
@@ -44,6 +56,9 @@ def webhook():
 
 def send(text, key="manual"):
     """Post to Discord. Returns True if it went out, False if suppressed or unconfigured."""
+    if str(key).split(":")[0] in BOOK_KEYS and not book_enabled():
+        print(f"book notices are off (paper): {key}")
+        return False
     url = webhook()
     if not url:
         print("alert not sent: no discord webhook configured")
@@ -80,6 +95,9 @@ def send(text, key="manual"):
 
 def send_file(path, text="", key=None, url=None):
     """Post a PNG to Discord with an optional caption. Same suppression rules as send()."""
+    if str(key).split(":")[0] in BOOK_KEYS and not book_enabled():
+        print(f"book notices are off (paper): {key}")
+        return False
     url = url or webhook()
     if not url:
         print("file not sent: no discord webhook configured")

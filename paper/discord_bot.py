@@ -359,8 +359,8 @@ def main():
                 saved = await intake(msg)
                 if saved:
                     await msg.channel.send(small("saved: " + ", ".join(saved)))
-                else:
-                    await msg.add_reaction("\N{WHITE HEAVY CHECK MARK}")
+                # no check mark on quiet messages: the human asked for the reaction to stop, and a silent
+                # bot that still records everything is the same intake without the noise
             except Exception as e:
                 await msg.channel.send(small(f"intake error: {e}")[:400])
             return
