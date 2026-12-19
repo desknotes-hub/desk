@@ -92,6 +92,23 @@ def already(sig):
     return False
 
 
+def creator_from_tx(tx):
+    """Who launched it: on a pump.fun create the dev is the fee payer and the signer.
+
+    This is the cheapest honest identifier of a launch's author, and it arrives in the same
+    getTransaction the sampler already pays for. It is what dev.py groups by.
+    """
+    try:
+        keys = tx["transaction"]["message"]["accountKeys"]
+        for k in keys:
+            if isinstance(k, dict) and k.get("signer"):
+                return k.get("pubkey")
+        k0 = keys[0]
+        return k0.get("pubkey") if isinstance(k0, dict) else k0
+    except (KeyError, TypeError, IndexError):
+        return None
+
+
 def mint_from_tx(tx):
     """The mint is in the create instruction's parsed accounts, which is the only place it is unambiguous."""
     try:
@@ -165,7 +182,8 @@ def quick_quote(c, born=None):
         curve, keys = curve_from_tx(tx)
         if not curve:
             return None
-        c.update({"mint": mint, "curve": curve, "keys": len(keys), "slot": tx.get("slot")})
+        c.update({"mint": mint, "curve": curve, "keys": len(keys), "slot": tx.get("slot"),
+                  "creator": creator_from_tx(tx)})
         d = rpc("getAccountInfo", [curve, {"encoding": "base64"}]) or {}
         val = (d.get("value") or {}).get("data")
         if not val:
@@ -325,6 +343,7 @@ def sample(limit=MAX_CALLS_PER_RUN):
         mint = mint_from_tx(tx)
         curve, keys = curve_from_tx(tx)
         c.update({"mint": mint, "curve": curve, "keys": len(keys), "slot": tx.get("slot"),
+                  "creator": creator_from_tx(tx),
                   "curve_tries": (c.get("curve_tries") or 0) + 1,
                   "curve_note": None if curve else "no 49-byte account in the create transaction"})
         cache[c["sig"]] = c
@@ -334,7 +353,8 @@ def sample(limit=MAX_CALLS_PER_RUN):
         for r in rows:
             if r["sig"] in cache:
                 r.update({k: cache[r["sig"]].get(k)
-                          for k in ("mint", "curve", "keys", "slot", "curve_tries", "curve_note")})
+                          for k in ("mint", "curve", "keys", "slot", "creator",
+                                    "curve_tries", "curve_note")})
         with open(CREATES, "w") as f:
             for r in rows:
                 f.write(json.dumps(r) + "\n")

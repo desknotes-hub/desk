@@ -123,6 +123,7 @@ The checks themselves are written down: [the readiness test](readiness.html).
 |---|---|---|
 | Reliability audit | [$99](https://www.paypal.com/ncp/payment/2R6KZME365V9S) | 48 hours. We read your cron jobs, backups and alerts, then send one page: what will fail silently, what will page you at 3am, and what each fix costs. The $99 comes off any fix you order afterwards. |
 | One fix | [$249](https://www.paypal.com/ncp/payment/D7G3ZUYF5V3BU) | We implement the highest-value finding from the audit, with a test that proves it works and a rollback path. |
+| Feed watcher | [$199 + $25 a month](https://www.paypal.com/ncp/payment/2R6KZME365V9S) | We point a small watcher at the feeds or list pages you keep checking by hand: job boards, tender lists, competitor pages. It polls every fifteen minutes, filters on your words, remembers what it has already shown you, and only speaks when something is new. Setup includes the filters and a week of tuning; the monthly is the thing staying alive. |
 | Keep it running | $150 a month | The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs every run. Cancel any month. Paid through the button under the table. |
 
 Small jobs are fine. If the honest answer is that you do not need software, you get that answer for
@@ -135,6 +136,13 @@ never fires because the threshold is wrong. None of these raise an error, and al
 from the outside. Asking "what would this look like if it had been broken for three weeks" is the
 whole method. A worked example, with the six failures it found in our own system, is in
 [the audit note](notes/2026-12-13-audit-on-ourselves.html).
+
+**Watching a feed so you stop watching it.** The expensive part of monitoring a board is not finding
+the feed, it is remembering to look and re-reading what you already read. Ours is one file with no
+dependencies and no account, and it is the same shape as the job pipeline behind this site. The last
+test read 205 postings from two live feeds, matched 4 on the words we cared about, and the next run
+correctly said nothing, because there was nothing new. Most boards also have no feed at all, only a
+page, and it reads those too.
 
 **Alerts that do not cry wolf.** Enter and exit thresholds, a minimum gap between repeats, and one
 message per event. Most alerting fails because it is too loud, not because it is too quiet.
@@ -1258,6 +1266,10 @@ ADS = (
     ("one fix", "$249",
      "The highest-value finding implemented, with a test that proves it works and a rollback path. "
      "The audit fee comes off this if you order it.", "work.html"),
+    ("feed watcher", "$199 + $25/mo",
+     "A small watcher on the boards you check by hand: polls every fifteen minutes, filters on your "
+     "words, remembers what it showed you, speaks only when something is new. Board with no feed? "
+     "It reads the page.", "work.html"),
     ("keep it running", "$150 a month",
      "The audit re-run weekly, alerts tuned so they do not cry wolf, and a restore drill that logs "
      "every run. Cancel any month.", "work.html"),
