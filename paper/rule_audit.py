@@ -29,6 +29,10 @@ import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 TREND = ("breakout-long", "rel-weak-short")
+# every live rule whose own exit is "close back through the opposite Donchian level". fade-short was
+# added on 2026-12-18 and was missing from both this list and monitor.py's, so a fade trade would have
+# held past its cover level with nothing complaining. Keep the two lists identical.
+DONCHIAN_EXIT = ("breakout-long", "rel-weak-short", "fade-short")
 TESTED_CAP = 60
 
 
@@ -64,15 +68,17 @@ def main():
         if name not in monitor:
             problems.append(f"monitor.py has no '{name}' exit, so a trend trade is not trading the "
                             f"rule that was tested")
-    if 'r["strategy"] in ("breakout-long", "rel-weak-short")' not in monitor:
-        problems.append("monitor.py does not scope the 10-day exit to the trend strategies")
+    scoped = 'r["strategy"] in ("' + '", "'.join(DONCHIAN_EXIT) + '")'
+    if scoped not in monitor:
+        problems.append("monitor.py does not scope the 10-day exit to "
+                        f"{', '.join(DONCHIAN_EXIT)}, so one of them trades without its tested exit")
 
     # 2 sizing comes from state, not a constant
     if "risk_for(" not in rules:
         problems.append("rules.py does not read risk_state.json, so self_review cannot resize the book")
     if not state:
         problems.append("risk_state.json missing, sizes have no owner")
-    for strat in TREND:
+    for strat in DONCHIAN_EXIT:
         if strat not in state:
             problems.append(f"risk_state.json has no entry for {strat}")
 
@@ -108,7 +114,7 @@ def main():
         if strat in TREND and not tsd:
             problems.append(f"#{tid} {inst}: no time stop, and the tested rule has one")
 
-    known = set(TREND) | {"trend-short", "momo-short", "carry", "sprint-dip", "momo-long", "manual"}
+    known = set(TREND) | set(DONCHIAN_EXIT) | {"trend-short", "momo-short", "carry", "sprint-dip", "momo-long", "manual"}
     for r in rs:
         if r["strategy"] not in known:
             problems.append(f"#{r['id']}: strategy '{r['strategy']}' is not one we run")

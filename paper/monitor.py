@@ -22,7 +22,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 EV = os.path.join(BASE, "reports", "events.log")
 SYM = {"NVDA": "NVDA", "SPY": "SPY", "C25": "^OMXC25", "GLD": "GLD",
        "BTC-PERP": "BTC-USD", "BTCEUR": "VBTC.DE", "MES": "ES=F", "NQ": "NQ=F"}
-DEFAULT_TIME_STOP = {"sprint-dip": 3, "momo-short": 5, "carry": None, "manual": None}
+DEFAULT_TIME_STOP = {"sprint-dip": 3, "momo-short": 5, "carry": None, "manual": None, "fade-short": 20}
 DRY = "--dry" in sys.argv
 
 
@@ -241,7 +241,7 @@ def main():
                 changed = rearm(r, rs, c) or changed
                 continue
             # the rule's own exit: close back through the opposite 10-day extreme
-            if r["strategy"] in ("breakout-long", "rel-weak-short") and q["close"] is not None:
+            if r["strategy"] in ("breakout-long", "rel-weak-short", "fade-short") and q["close"] is not None:
                 try:
                     lows, highs, _ = daily_range(sym)
                     if side == 1 and lows and q["close"] < min(lows):
