@@ -29,6 +29,8 @@ is that nobody gets to pick the winner afterwards.
   ./pump.py sleeve      the lottery sleeve: one ticket per launch, sized for the tail not showing up
   ./pump.py tune        the filter screen re-run as the sample grows, with a two-halves stability split
   ./pump.py themes      does the ticker text, a proxy for what the coin rides, separate deaths from runners?
+  ./pump.py follow      follow a launch across graduation onto its post-migration pool
+  ./pump.py migrated    does the graduated cohort beat the tokens that never graduated?
   ./pump.py health      is the pipeline still detecting launches? alerts if it is not
   ./pump.py status      what is due next and how much is pending
 """
@@ -273,7 +275,26 @@ def scan(pages=SCAN_PAGES):
         if d is FAILED or not d or not d.get("data"):
             continue
         for p in d["data"]:
-            if p["relationships"]["dex"]["data"]["id"] != "pump-fun":
+            dex = p["relationships"]["dex"]["data"]["id"]
+            if dex != "pump-fun":
+                # A migration, seen for free: the feed carries every dex, so a pumpswap or raydium pool whose
+                # mint we already logged as a launch is a graduation with a timestamp and a price attached.
+                # This is the cheap half of `follow`; the expensive half probes mints that graduated before
+                # the feed was watching them.
+                if dex in MIGRATION_DEXES:
+                    seen_mints = {r["mint"] for r in load(SEEN)}
+                    mint = p["relationships"]["base_token"]["data"]["id"].split("_", 1)[1]
+                    a = p["attributes"]
+                    if mint in seen_mints and mint not in {m["mint"] for m in migrations()}:
+                        append(MIGRATED, {"mint": mint, "name": a.get("name"),
+                                          "from_pool": None, "to_pool": a["address"], "dex": dex,
+                                          "at": (a.get("pool_created_at") or now.isoformat(timespec="seconds")),
+                                          "peak_fdv": None, "state": "migrated",
+                                          "price": num(a.get("base_token_price_usd")),
+                                          "fdv": num(a.get("fdv_usd")),
+                                          "liquidity": num(a.get("reserve_in_usd")),
+                                          "detection": "feed"})
+                        holder_snapshot(mint, a["address"], "feed")
                 continue
             a = p["attributes"]
             mint = p["relationships"]["base_token"]["data"]["id"].split("_", 1)[1]
@@ -340,6 +361,36 @@ def pool_snapshot(mint, pool):
         if best is None or (cand["liquidity"] or 0) > (best["liquidity"] or 0):
             best = cand
     return best
+
+
+def holder_snapshot(mint, to_pool=None, detection=None):
+    """Who owns the token at the moment we first see it off the curve.
+
+    The retrospective cohort study (`grad.py`) ended on a negative: price and volume at the entrance do not
+    predict whether a graduated pool keeps its reserve or drains to nothing, and the drain is the whole loss.
+    Holder structure is the one thing left that is measurable at the decision, so it is captured here, once per
+    migration, as close to the graduation as the follower gets. One request, never fatal: a migration record
+    matters more than its annotation.
+    """
+    try:
+        if any(h.get("mint") == mint for h in load(HOLDERS)):
+            return None
+    except Exception:
+        return None
+    d = get(f"{API}/networks/solana/tokens/{mint}/info")
+    if d is FAILED or not d:
+        return None
+    a = ((d.get("data") or {}).get("attributes") or {})
+    h = a.get("holders") or {}
+    dist = h.get("distribution_percentage") or {}
+    row = {"mint": mint, "at": now_utc().isoformat(timespec="seconds"), "to_pool": to_pool,
+           "detection": detection, "count": h.get("count"), "top10": num(dist.get("top_10")),
+           "p11_20": num(dist.get("11_20")), "p21_40": num(dist.get("21_40")), "rest": num(dist.get("rest")),
+           "mint_authority": a.get("mint_authority"), "freeze_authority": a.get("freeze_authority"),
+           "honeypot": a.get("is_honeypot"), "gt_score": num(a.get("gt_score")),
+           "liquidity": None}
+    append(HOLDERS, row)
+    return row
 
 
 def followed(s):
@@ -436,8 +487,11 @@ def multi_snapshot(pools):
     if not pools:
         return {}
     d = get(f"{API}/networks/solana/pools/multi/{','.join(pools)}")
+    # FAILED has to mean failed. This returned None here while every caller tested `is FAILED`, so a rate
+    # limited batch looked exactly like "no data for these pools" and the post-migration pass recorded nothing
+    # for hours without saying so.
     if d is FAILED or not d:
-        return None
+        return FAILED
     out = {}
     for p in d.get("data") or []:
         try:
@@ -510,7 +564,7 @@ def observe(limit=FALLBACK_PER_RUN):
             break
         chunk = pools[i:i + MULTI_MAX]
         got = multi_snapshot(chunk)
-        if got is None:
+        if got is None or got is FAILED:      # FAILED now means refused, not "these pools have no data"
             failed += 1
             if failed >= MAX_FAILURES_PER_RUN:
                 print("observe: feed is refusing requests, stopping this run without recording anything")
@@ -1283,6 +1337,224 @@ def health(dry=False):
     return out
 
 
+MIGRATED = os.path.join(DATA, "migrated.jsonl")
+HOLDERS = os.path.join(DATA, "migration-holders.jsonl")
+GRADUATION_FDV = 69000      # approximate, from the Library's pump.fun research: ~85 SOL raised, ~$69k cap
+CANDIDATE_FDV = 22000       # only bother probing launches that got within a third of graduating
+POST_SCHEDULE = (1, 3, 6, 15, 30, 60, 120, 360, 1440)
+MIGRATION_DEXES = ("pumpswap", "raydium", "meteora", "orca", "raydium-cpmm")   # minutes after the migration event
+
+
+def migrations():
+    return load(MIGRATED)
+
+
+def follow(probe_limit=12, obs_limit=60):
+    """Follow a launch across graduation.
+
+    The launch feed only ever shows pump-fun curve pools (`scan` filters on exactly that), so a token leaves
+    the dataset at the moment it graduates and moves to pumpswap. Every question about the graduated cohort
+    therefore used to be a question about a coverage hole: 14 of 70,248 observations were on a post-graduation
+    pool.
+
+    Two passes, both one request per token unless the batched route can carry it:
+
+      probe  a token that got near the graduation cap and has gone quiet is looked up by mint. If its best
+             pool is no longer on pump-fun, the migration is recorded with its timestamp, pool and price.
+      follow every recorded migration gets the post-migration schedule, priced in batches, so the graduated
+             cohort has a series instead of a single row.
+
+    Both are append-only. Nothing here decides whether the cohort is good; it only makes it measurable.
+    """
+    known = {m["mint"] for m in migrations()}
+    obs = load(OBS)
+    peak, last = {}, {}
+    for o in obs:
+        m = o.get("mint")
+        if not m:
+            continue
+        if (o.get("fdv") or 0) > peak.get(m, 0):
+            peak[m] = o.get("fdv") or 0
+        if m not in last or (o.get("age_min") or 0) > (last[m].get("age_min") or 0):
+            last[m] = o
+
+    cands = []
+    for s in load(SEEN):
+        m = s["mint"]
+        if m in known or peak.get(m, 0) < CANDIDATE_FDV:
+            continue
+        lo = last.get(m) or {}
+        if lo.get("dex") and lo["dex"] != "pump-fun":
+            continue                     # already followed under the new pool
+        if (lo.get("age_min") or 0) < 4:
+            continue                     # still on the curve, nothing to probe yet
+        cands.append((lo.get("age_min") or 0, s, peak[m]))
+    cands.sort(key=lambda t: -t[2])       # the closest to graduating first
+
+    probed = migrated = gone = refused = 0
+    for _, s, pk in cands[:probe_limit]:
+        snap = pool_snapshot(s["mint"], s["pool"])
+        time.sleep(RATE_SLEEP)
+        if snap is FAILED:
+            refused += 1
+            if refused >= 3:
+                print("follow: the feed is refusing requests, stopping the probe pass")
+                break
+            continue
+        probed += 1
+        if snap is None:
+            append(MIGRATED, {"mint": s["mint"], "name": s.get("name"), "from_pool": s["pool"],
+                              "to_pool": None, "dex": None, "at": now_utc().isoformat(timespec="seconds"),
+                              "peak_fdv": pk, "state": "gone", "price": None, "fdv": None,
+                              "liquidity": None, "detection": "probe"})
+            gone += 1
+            continue
+        # a migration shows up either as a different dex or as a different best pool: GeckoTerminal keeps
+        # the curve pool listed after graduation, and sometimes still ranks it first by liquidity
+        still_curve = snap.get("dex") == "pump-fun" and snap.get("pool") == s["pool"]
+        if still_curve:
+            continue
+        append(MIGRATED, {"mint": s["mint"], "name": s.get("name"), "from_pool": s["pool"],
+                          "to_pool": snap["pool"], "dex": snap.get("dex"),
+                          "at": now_utc().isoformat(timespec="seconds"), "peak_fdv": pk, "state": "migrated",
+                          "price": snap.get("price"), "fdv": snap.get("fdv"),
+                          "liquidity": snap.get("liquidity"), "detection": "probe"})
+        holder_snapshot(s["mint"], snap["pool"], "probe")
+        migrated += 1
+
+    # the post-migration series: batched by pool, scheduled by minutes since the migration was first seen
+    rows = [m for m in migrations() if m.get("to_pool")]
+    have = {}
+    for o in obs:
+        if o.get("post_mig_min") is not None:
+            have.setdefault((o.get("mint"), o.get("pool")), set()).add(o["post_mig_min"])
+    todo = []
+    for m in rows:
+        key = (m["mint"], m["to_pool"])
+        try:
+            at = datetime.fromisoformat(m["at"])
+        except Exception:
+            continue
+        since = (now_utc() - at).total_seconds() / 60
+        done = have.get(key, set())
+        due_points = [p for p in POST_SCHEDULE if p <= since and p not in done]
+        if due_points:
+            todo.append((max(due_points), m))
+    # sort on the due point only: tuples of (int, dict) raise as soon as two migrations come due together,
+    # which is exactly what happens after a busy hour
+    todo.sort(key=lambda t: t[0])
+    taken = 0
+    refused = 0
+    for i in range(0, len(todo), MULTI_MAX):
+        if taken >= obs_limit:
+            break
+        chunk = todo[i:i + MULTI_MAX]
+        got = multi_snapshot([m["to_pool"] for _, m in chunk])
+        if got is FAILED:
+            refused += 1
+            if refused >= 2:
+                print("follow: the pool route is refusing, post-migration pass stopping early")
+                break
+            time.sleep(RATE_SLEEP)
+            continue
+        for point, m in chunk:
+            snap = (got or {}).get(m["to_pool"])
+            if not snap or not snap.get("price"):
+                continue
+            append(OBS, {"at": now_utc().isoformat(timespec="seconds"), "mint": m["mint"], "pool": m["to_pool"],
+                         "age_min": None, "price": snap["price"], "fdv": snap["fdv"],
+                         "liquidity": snap["liquidity"], "dex": m.get("dex"), "pools": 1,
+                         "buyers_5m": snap.get("buyers_5m"), "buys_5m": snap.get("buys_5m"),
+                         "sells_5m": snap.get("sells_5m"), "volume_5m": snap.get("volume_5m"),
+                         "vanished": False, "src": "follow", "post_mig_min": point})
+            taken += 1
+    print(f"follow: {probed} probed, {migrated} migrated, {gone} gone, {taken} post-migration observations, "
+          f"{refused} batch refusals")
+    return 0
+
+
+def migrated_report():
+    """Is the graduated cohort different from the rest? Same arithmetic on both, no fitting yet.
+
+    The comparison that matters is not "did any graduated token go up" but "did it go up more than the tokens
+    that never graduated, measured over the same window, after the same costs". Both sides are read off the
+    observations, and the ones with too few points are counted rather than dropped silently.
+    """
+    obs = load(OBS)
+    mig = [m for m in migrations() if m.get("to_pool")]
+    out = {"generated": now_utc().isoformat(timespec="seconds"),
+           "schedule_min": list(POST_SCHEDULE), "graduation_fdv_assumption": GRADUATION_FDV,
+           "migrations_recorded": len(migrations()), "migrated": len(mig),
+           "gone_without_pool": len([m for m in migrations() if m.get("state") == "gone"])}
+
+    def series(mint, pool):
+        pts = [o for o in obs if o.get("mint") == mint and o.get("pool") == pool and o.get("price")]
+        pts.sort(key=lambda o: o["at"])
+        return pts
+
+    post, first_obs, second_obs = [], 0, 0
+    for m in mig:
+        pts = series(m["mint"], m["to_pool"])
+        if len(pts) < 2:
+            first_obs += 1
+            continue
+        p0, p1 = pts[0]["price"], pts[-1]["price"]
+        if not p0:
+            continue
+        ret = p1 / p0 - 1
+        if len(pts) >= 3:
+            second_obs += 1
+        post.append({"mint": m["mint"], "name": m.get("name"), "dex": m.get("dex"),
+                     "points": len(pts), "minutes": round((datetime.fromisoformat(pts[-1]["at"]) -
+                     datetime.fromisoformat(pts[0]["at"])).total_seconds() / 60, 1),
+                     "return_pct": round(ret * 100, 1)})
+
+    def stats(rows):
+        r = [x["return_pct"] for x in rows]
+        if not r:
+            return {}
+        r.sort()
+        return {"n": len(r), "mean_pct": round(sum(r) / len(r), 1),
+                "median_pct": round(r[len(r) // 2], 1),
+                "positive_pct": round(100 * sum(1 for v in r if v > 0) / len(r), 1),
+                "best_pct": round(max(r), 1), "worst_pct": round(min(r), 1)}
+
+    # the control: tokens that never migrated, scored over the same distance between their own first and last
+    # observations, and only those whose window is comparable
+    mig_mints = {m["mint"] for m in migrations()}
+    ctrl, bym = [], {}
+    for o in obs:
+        if o.get("post_mig_min") is not None or not o.get("price"):
+            continue
+        bym.setdefault(o["mint"], []).append(o)
+    for mint, pts in bym.items():
+        if mint in mig_mints or len(pts) < 2:
+            continue
+        pts.sort(key=lambda o: o["at"])
+        p0, p1 = pts[0]["price"], pts[-1]["price"]
+        if not p0:
+            continue
+        ctrl.append({"mint": mint, "points": len(pts), "return_pct": round((p1 / p0 - 1) * 100, 1)})
+
+    out["post_migration"] = {"stats": stats(post), "awaiting_more_points": first_obs,
+                             "with_three_or_more": second_obs, "max_series_minutes": 1440,
+                             "examples": sorted(post, key=lambda x: -x["return_pct"])[:5]}
+    out["control_all_observed"] = {"stats": stats(ctrl), "note": "first to last observation, any age, "
+                                   "not a like-for-like window yet"}
+    json.dump(out, open(os.path.join(BASE, "reports", "pump-migrated.json"), "w"), indent=1)
+    pm, ct = out["post_migration"]["stats"], out["control_all_observed"]["stats"]
+    print(f"migrated: {out['migrated']} recorded, {out['gone_without_pool']} gone without a pool")
+    if pm:
+        print(f"  post-migration  n={pm['n']} mean {pm['mean_pct']}% median {pm['median_pct']}% "
+              f"positive {pm['positive_pct']}%")
+    else:
+        print("  post-migration  no series with two points yet")
+    if ct:
+        print(f"  control         n={ct['n']} mean {ct['mean_pct']}% median {ct['median_pct']}% "
+              f"positive {ct['positive_pct']}%")
+    return 0
+
+
 def status():
     seen, obs = load(SEEN), load(OBS)
     sample = [s for s in seen if followed(s)]
@@ -1321,6 +1593,12 @@ def main():
     if cmd == "themes":
         themes()
         return 0
+    if cmd == "follow":
+        pl = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 4
+        ol = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 60
+        return follow(probe_limit=pl, obs_limit=ol)
+    if cmd == "migrated":
+        return migrated_report()
     if cmd == "health":
         health(dry="--dry" in sys.argv)
         return 0
