@@ -52,6 +52,22 @@ REPORT = os.path.join(BASE, "reports", "pump.json")
 API = "https://api.geckoterminal.com/api/v2"
 UA = {"User-Agent": "desk-research/1.0", "Accept": "application/json"}
 
+
+def _load_cg_key():
+    """A keyless GeckoTerminal quota is per IP and shared with everyone else on that IP, which on
+    2026-12-22 meant eight of ten sequential requests refused. A demo key makes the 100/minute quota
+    ours. Absent the file, nothing changes."""
+    try:
+        with open(os.path.expanduser("~/.config/goose/coingecko.json")) as f:
+            return (json.load(f) or {}).get("key")
+    except Exception:
+        return None
+
+
+_CG_KEY = _load_cg_key()
+if _CG_KEY:
+    UA["x-cg-demo-api-key"] = _CG_KEY
+
 # Observation schedule, in minutes of token age. Dense at the start because that is where an early entry and
 # an early exit live, then sparse: a token that is still worth watching after a day is worth watching daily.
 SCHEDULE_MIN = (1, 3, 6, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440, 2880)
@@ -1310,6 +1326,11 @@ def health(dry=False):
            "launches_last_hour": launches_1h, "observations_last_hour": obs_1h,
            "median_detection_age_min": med_age,
            "log_lines_with_failures": failed_recent,
+           # Starvation used to look like health. Detection can be perfect while almost nothing is priced,
+           # if the GeckoTerminal quota is not ours (keyless is per IP and shared), so carry both the size of
+           # the queue and which quota we are spending into every health line.
+           "due_now": len(due()),
+           "api_quota": "demo-key" if _CG_KEY else "keyless-shared",
            "state": "ok"}
     problems = []
     if last_launch is None or last_launch > 8:
@@ -1332,7 +1353,7 @@ def health(dry=False):
     else:
         print(f"health: ok, detection {last_launch}m ago, observations {last_obs}m ago, "
               f"{launches_1h} launches and {obs_1h} observations in the last hour, "
-              f"median detection age {med_age}m")
+              f"median detection age {med_age}m, {out['due_now']} due on {out['api_quota']}")
     json.dump(out, open(os.path.join(BASE, "reports", "pump-health.json"), "w"), indent=1)
     return out
 

@@ -29,7 +29,7 @@ REPORT = os.path.join(BASE, "reports", "gradfwd.json")
 
 # fixed before the first ticket; see the pre-registration
 START = "2026-12-21T00:20:00+00:00"   # nothing observed before this counts, so the rule cannot be fitted
-DECIDE_MIN = 15 
+DECIDE_MIN = 15
 LATE_AFTER_MIN = 45
 RESERVE_FLOOR = 5000.0
 HOLD_RATIO = 0.90
@@ -57,15 +57,51 @@ def net(gross):
     return ((1 + gross) * (1 - COST_PER_SIDE) ** 2 - 1) * 100
 
 
+def parse_at(s):
+    if not s:
+        return None
+    try:
+        d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def migration_times():
+    """mint -> when the follower recorded the migration, the clock this rule is written against.
+
+    `post_mig_min` on an observation is the *plan slot* the follower filled, not how long after the migration
+    the observation was actually taken: the follower labels a price with the highest slot it still owed, so a
+    pool first read an hour late is stamped 2, 5 or 15 minutes. Sorting on that label built a path that was
+    not in time order (one ticket's 1-minute point was 425 minutes old) and let a decision be priced from a
+    reading taken a day early. Elapsed minutes from the migration are the only honest measure of "at fifteen
+    minutes"; where none exists the ticket is late, which is what the pre-registration says to do with it.
+    """
+    out = {}
+    for r in load(MIGRATED):
+        t = parse_at(r.get("at"))
+        if r.get("mint") and t:
+            out.setdefault(r["mint"], t)
+    return out
+
+
 def series_by_migration():
-    """Post-migration price paths, keyed the way the follower keys them, oldest point first."""
+    """Post-migration price paths, keyed the way the follower keys them, in elapsed-time order."""
+    migs = migration_times()
     out = {}
     for o in load(OBS):
         if o.get("post_mig_min") is None or not o.get("price"):
             continue
+        t, m0 = parse_at(o.get("at")), migs.get(o.get("mint"))
+        if not t or not m0:
+            continue
+        elapsed = (t - m0).total_seconds() / 60.0
+        if elapsed < 0:                 # a launch-curve reading from before the migration
+            continue
+        o = dict(o, elapsed_min=round(elapsed, 2))
         out.setdefault((o["mint"], o["pool"]), []).append(o)
     for k in out:
-        out[k].sort(key=lambda o: o["post_mig_min"])
+        out[k].sort(key=lambda o: o["elapsed_min"])
     return out
 
 
@@ -74,15 +110,15 @@ def ticket_for(mint, pool, path):
     first = path[0]
     decision = None
     for o in path:
-        if o["post_mig_min"] >= DECIDE_MIN:
+        if o["elapsed_min"] >= DECIDE_MIN:
             decision = o
             break
     if decision is None:
         return {"mint": mint, "pool": pool, "state": "waiting", "why": "no observation at or past 15m yet",
                 "points": len(path)}
-    if decision["post_mig_min"] > LATE_AFTER_MIN:
+    if decision["elapsed_min"] > LATE_AFTER_MIN:
         return {"mint": mint, "pool": pool, "state": "skipped", "why": "late",
-                "decide_min": decision["post_mig_min"], "points": len(path)}
+                "decide_min": decision["elapsed_min"], "points": len(path)}
     reserve = decision.get("liquidity") or 0
     held = decision["price"] >= HOLD_RATIO * first["price"]
     trading = (decision.get("volume_5m") or 0) > 0
@@ -90,13 +126,14 @@ def ticket_for(mint, pool, path):
     # exit: the first point six hours past entry, else the last point we have, which is the cost of being stuck
     exit_row, why = path[-1], "vanish"
     for o in path:
-        if o["post_mig_min"] >= decision["post_mig_min"] + HOLD_MIN:
+        if o["elapsed_min"] >= decision["elapsed_min"] + HOLD_MIN:
             exit_row, why = o, "clock"
             break
     out = {"mint": mint, "pool": pool, "state": "taken" if gate else "gated_out",
            "decide_min": decision["post_mig_min"], "reserve": reserve, "held": held, "trading": trading,
            "entry": decision["price"], "exit_price": exit_row["price"], "exit": why,
-           "hold_min": exit_row["post_mig_min"] - decision["post_mig_min"],
+           "hold_min": round(exit_row["elapsed_min"] - decision["elapsed_min"], 1),
+           "decide_elapsed_min": decision["elapsed_min"],
            "net_pct": round(net(exit_row["price"] / decision["price"] - 1), 1),
            "points": len(path), "at": decision.get("at")}
     return out
@@ -126,14 +163,14 @@ def verdict(taken, ungated):
 
 def report():
     paths = series_by_migration()
+    migs = migration_times()
     rows = []
     for (mint, pool), path in paths.items():
-        # the pre-registration binds only the migrations recorded after it was written
-        at = path[0].get("at") or ""
-        try:
-            if datetime.fromisoformat(at) < datetime.fromisoformat(START):
-                continue
-        except Exception:
+        # the pre-registration binds only the migrations recorded after it was written. That is the
+        # migration's own timestamp (migrated.jsonl): filtering on the first observation let a pool whose
+        # first read happened after the window carry a decision taken before it.
+        mt = migs.get(mint)
+        if not mt or mt < datetime.fromisoformat(START):
             continue
         rows.append(ticket_for(mint, pool, path))
     rows.sort(key=lambda r: r.get("at") or "")

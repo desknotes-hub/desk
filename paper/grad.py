@@ -48,6 +48,22 @@ REPORT = os.path.join(BASE, "reports", "grad.json")
 
 API = "https://api.geckoterminal.com/api/v2"
 UA = {"User-Agent": "desk-research/1.0", "Accept": "application/json"}
+
+
+def _load_cg_key():
+    """A keyless GeckoTerminal quota is per IP and shared with everyone else on that IP, which on
+    2026-12-22 meant eight of ten sequential requests refused. A demo key makes the 100/minute quota
+    ours. Absent the file, nothing changes."""
+    try:
+        with open(os.path.expanduser("~/.config/goose/coingecko.json")) as f:
+            return (json.load(f) or {}).get("key")
+    except Exception:
+        return None
+
+
+_CG_KEY = _load_cg_key()
+if _CG_KEY:
+    UA["x-cg-demo-api-key"] = _CG_KEY
 CURVE_DEX = "pump-fun"
 GRADUATION_FDV = 60000       # a token at this fdv is at or past the curve's end
 API_DS = "https://api.dexscreener.com/tokens/v1/solana/"

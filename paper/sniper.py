@@ -70,10 +70,24 @@ PRIORITY_FEE_SOL = 0.0005          # a realistic tip for a competitive landing, 
 
 
 def rpc(method, params, timeout=20):
+    """The result, or None when the node did not answer.
+
+    None means "ask again later", never "there is nothing there". Every caller already skips a falsy
+    result, and the one thing this pipeline must not do is turn a refused request into a finding. Before
+    this, an RPC hiccup raised through curve_from_tx and killed the whole wallets or watchlist run, which
+    is why those logs carried tracebacks every few hours while the run still looked scheduled."""
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-    req = urllib.request.Request(RPC, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r).get("result")
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(RPC, data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r).get("result")
+        except Exception as e:
+            last = e
+            time.sleep(1.5 * (attempt + 1))
+    print(f"sniper: rpc {method} unanswered after 3 tries ({last.__class__.__name__}), skipping")
+    return None
 
 
 def ws_connect():

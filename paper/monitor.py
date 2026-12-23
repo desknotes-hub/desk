@@ -204,7 +204,18 @@ def main():
     c = load(os.path.join(BASE, "config.json"), {})
     rs = rows()
     changed = False
+    n_open = n_queued = n_skip = 0
     for r in rs:
+        # only a live or queued row needs a price. Quoting the rest is how a cancelled wiring self-test
+        # (SUI-PERP, cancelled 2026-12-18) went on logging `NO QUOTE ... 404` every 15 minutes for five days:
+        # the ledger keeps its history, so the number of dead rows only ever grows.
+        if r["status"] == "open":
+            n_open += 1
+        elif r["status"] == "queued":
+            n_queued += 1
+        else:
+            n_skip += 1
+            continue
         sym = SYM.get(r["instrument"], r["instrument"])
         try:
             q = quote(sym)
@@ -284,6 +295,11 @@ def main():
                 log(f"WAIT #{r['id']} {r['instrument']} trigger {r['trigger']} not met, close {q['close']}")
     if changed and not DRY:
         save(rs)
+    # one line per run, on stdout only: the cron log is the proof the monitor is alive, and after the
+    # cancelled-row fix a quiet ledger writes nothing at all. This is not an event, so it does not go to
+    # events.log.
+    print(f"{datetime.now().strftime('%Y-%m-%d %H:%M')} | monitor: {n_open} open, {n_queued} queued, "
+          f"{n_skip} not live")
 
 
 if __name__ == "__main__":
