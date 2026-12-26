@@ -40,28 +40,52 @@ def book_enabled():
         return True
 
 
-def webhook():
-    env = os.environ.get("DISCORD_WEBHOOK")
-    if env:
-        return env
+BOUNTY_KEYS = {"radar", "bounty"}
+# keys that are about work-for-hire go to their own channel. Everything else stays in the main one.
+
+
+def webhook(channel="main"):
+    """Resolve a webhook by channel name. 'main' keeps the old single-channel behaviour; any other
+    name reads <channel>_webhook from the config, so a caller never has to hard-code a URL."""
+    if channel == "main":
+        env = os.environ.get("DISCORD_WEBHOOK")
+        if env:
+            return env
+    name = "discord_webhook" if channel == "main" else f"{channel}_webhook"
     for p in (DEFAULT_WEBHOOK, os.path.join(BASE, "notify.json")):
-        if os.path.exists(p):
-            try:
-                d = json.load(open(p))
-            except Exception:
-                continue
-            return d.get("discord_webhook") or d.get("webhook")
+        if not os.path.exists(p):
+            continue
+        try:
+            d = json.load(open(p))
+        except Exception:
+            continue
+        url = d.get(name)
+        if url:
+            return url
+        if channel == "main":
+            url = d.get("webhook")
+            if url:
+                return url
     return None
 
 
-def send(text, key="manual"):
+def channel_for(key, channel=None):
+    """Explicit channel wins; otherwise the key prefix decides, so radar keeps its routing even when
+    an older caller does not know the channel exists."""
+    if channel:
+        return channel
+    return "bounties" if str(key).split(":")[0] in BOUNTY_KEYS else "main"
+
+
+def send(text, key="manual", channel=None):
     """Post to Discord. Returns True if it went out, False if suppressed or unconfigured."""
     if str(key).split(":")[0] in BOOK_KEYS and not book_enabled():
         print(f"book notices are off (paper): {key}")
         return False
-    url = webhook()
+    channel = channel_for(key, channel)
+    url = webhook(channel)
     if not url:
-        print("alert not sent: no discord webhook configured")
+        print(f"alert not sent: no {channel} discord webhook configured")
         return False
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     h = hashlib.sha1(f"{key}:{text}".encode()).hexdigest()[:16]
@@ -273,11 +297,16 @@ def check():
 
     import csv
     stopmap = {"C25": "^OMXC25", "BTC-PERP": "BTC-USD", "ETH-PERP": "ETH-USD"}
+
+    def stop_sym(inst):
+        if inst in stopmap:
+            return stopmap[inst]
+        return inst[:-5] + "-USD" if inst.endswith("-PERP") else inst
     for r in csv.DictReader(open(os.path.join(BASE, "trades.csv"))):
         if r["status"] != "open" or not r["stop"]:
             continue
         try:
-            q = quote(stopmap.get(r["instrument"], r["instrument"]))
+            q = quote(stop_sym(r["instrument"]))
         except Exception:
             continue
         dist = abs(q["px"] - float(r["stop"])) / q["px"] * 100

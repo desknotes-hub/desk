@@ -13,7 +13,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 REP = os.path.join(BASE, "reports")
@@ -107,11 +107,15 @@ def main():
     if not DRY:
         open(os.path.join(REP, f"news-{date.today()}.md"), "w").write(body)
     print(body)
-    try:
-        from alert import send
-        send(body, key="news:" + date.today().isoformat())
-    except Exception as e:
-        print(f"(not posted: {e})")
+    if not items and not DRY:
+        # an empty sweep is not news. The report file and the log still record that the scan ran.
+        with open(os.path.join(REP, "news.log"), "a") as lf:
+            lf.write(f"{datetime.now():%Y-%m-%d %H:%M} 0 items, nothing posted\n")
+        return
+    # Nothing is posted from here any more: this script writes the report, and outlook.py reads it
+    # and posts one combined message (news + where the market sits) to the main channel.
+    with open(os.path.join(REP, "news.log"), "a") as lf:
+        lf.write(f"{datetime.now():%Y-%m-%d %H:%M} {len(items)} items, report written\n")
 
 
 if __name__ == "__main__":

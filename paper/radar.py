@@ -319,6 +319,7 @@ def main():
     funnel = {}
     found = jobbi(seen, funnel) + github(seen) + watchlist(seen)
                            # lead source until we filter for intent, which costs tokens. Left out.
+    found = [f for f in found if f["money"] != "$0"]   # an explicitly unpaid bounty is not work
     found.sort(key=lambda x: (bool(x["money"]), x["score"], x["stars"]), reverse=True)
     found = found[:TOP]
 
@@ -357,8 +358,8 @@ def main():
         try:
             import alert
             top = found[0]
-            alert.send(f"money radar: {len(found)} new\n{top['title'][:150]}\n{top['url']}",
-                       key=f"radar:{date.today()}")
+            alert.send(f"bounties: {len(found)} new\n{top['title'][:150]}\n{top['url']}",
+                       key=f"radar:{date.today()}")   # radar: keys route to the bounties channel
         except Exception as e:
             print(f"discord failed: {e}")
     return 0

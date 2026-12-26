@@ -59,6 +59,24 @@ def hl_mark(coin):
     return float(d[1][names.index(coin)]["markPx"]) if coin in names else None
 
 
+def yahoo_sym(inst):
+    """Instrument -> Yahoo ticker. Any perp we have not listed by hand is <COIN>-USD, because a missing
+    mapping is not a cosmetic problem: on 2026-12-26 three trades opened on ETH, BNB and CRV perps and the
+    monitor 404ed every quote, so no stop and no target was being checked on a live position."""
+    if inst in SYM:
+        return SYM[inst]
+    if inst.endswith("-PERP"):
+        return inst[:-5] + "-USD"
+    return inst
+
+
+def hl_coin(inst):
+    """Hyperliquid's coin name for an instrument, or None."""
+    if inst in HL:
+        return HL[inst]
+    return inst[:-5] if inst.endswith("-PERP") else None
+
+
 def quote(sym):
     u = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2d&interval=1d"
     req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
@@ -69,12 +87,14 @@ def quote(sym):
     highs = [h for h in q["high"] if h]
     lows = [l for l in q["low"] if l]
     px = float(d["meta"]["regularMarketPrice"])
-    for inst, coin in HL.items():
-        if SYM.get(inst) == sym:
-            try:
-                px = hl_mark(coin) or px
-            except Exception:
-                pass  # venue price unavailable, Yahoo spot is a close enough stand-in
+    coin = next((c for i, c in HL.items() if SYM.get(i) == sym), None)
+    if coin is None and sym.endswith("-USD"):
+        coin = sym[:-4]                       # BTC-USD -> BTC, and the same for every other perp
+    if coin:
+        try:
+            px = hl_mark(coin) or px
+        except Exception:
+            pass  # coin not on the venue: Yahoo spot is a close enough stand-in
     return dict(px=px,
                 close=(float(closes[-1]) if closes else None),
                 high=(float(highs[-1]) if highs else None),
@@ -216,7 +236,7 @@ def main():
         else:
             n_skip += 1
             continue
-        sym = SYM.get(r["instrument"], r["instrument"])
+        sym = yahoo_sym(r["instrument"])
         try:
             q = quote(sym)
             px = q["px"]
