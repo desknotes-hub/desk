@@ -934,7 +934,7 @@ def open_row(r, raw_by_id):
         close = st_rows[-1][4]
         level = (max(x[2] for x in st_rows[-11:-1]) if side == "short"
                  else min(x[3] for x in st_rows[-11:-1]))
-        gap = (level / close - 1) * 100 if close else 0.0
+        gap = (close / level - 1) * 100 if close else 0.0   # negative: price under the close line
         # sub-dollar instruments: 0.14 for a 0.1385 close would put the exit line and the close on the
         # same number and make the percentage look like a rounding error
         def px(v):
@@ -1215,7 +1215,8 @@ LIVE_JS = """<p class="muted" id="livenote" hidden></p>
       } else {
         var lvl = parseFloat(e.getAttribute("data-level"));
         if (!lvl) return;
-        var g = (lvl / p - 1) * 100;
+        // signed the same way the page bakes it: positive means the price is above the level
+        var g = (p / lvl - 1) * 100;
         var t = (g >= 0 ? "+" : "") + g.toFixed(1) + "%";
         e.textContent = e.getAttribute("data-paren") ? "(" + t + ")" : t;
       }
