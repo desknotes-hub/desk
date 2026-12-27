@@ -925,6 +925,7 @@ def open_row(r, raw_by_id):
     sym = (raw.get("instrument") or "").strip()
     side = (r.get("side") or "").strip()
     spark = close_s = toclose = clock = ""
+    bsym = (sym.replace("-PERP", "") + "USDT") if sym.endswith("-PERP") else ""
     try:
         st_rows = bars(os.path.join(DAILY, f"{sym}_max.json"))
     except Exception:
@@ -941,7 +942,8 @@ def open_row(r, raw_by_id):
 
         spark = sparkline(st_rows, level, side != "short")
         close_s = px(close)
-        toclose = f"{px(level)} <span class=\"muted\">({gap:+.1f}%)</span>"
+        toclose = (f"{px(level)} <span class=\"muted\" data-sym=\"{bsym}\" data-live=\"pct\" "
+                   f"data-paren=\"1\" data-level=\"{level:g}\">({gap:+.1f}%)</span>")
     try:
         held = (date.today() - date.fromisoformat((r.get("opened") or "")[:10])).days
         cap = int(float(raw.get("time_stop_days") or 0))
@@ -953,7 +955,7 @@ def open_row(r, raw_by_id):
             f"<td class=\"d\" data-label=\"opened\">{html.escape(r.get('opened',''))}</td>"
             f"<td data-label=\"rule\">{html.escape(r.get('strategy',''))}</td>"
             f"<td data-label=\"side\">{html.escape(side)}</td>"
-            f"<td data-label=\"close\">{close_s}</td>"
+            f"<td data-label=\"last\" data-sym=\"{bsym}\" data-live=\"price\">{close_s}</td>"
             f"<td data-label=\"to close\">{toclose}</td>"
             f"<td data-label=\"time stop\">{clock}</td></tr>")
 
@@ -1025,16 +1027,18 @@ def record_page():
         # instrument first, then the 60-day line: the same order as the state page's sheet, and the
         # order the phone layout expects (it gives column 2 the full width and column 3 the plot)
         "<table class=\"state\"><thead><tr><th>instrument</th><th>60 days</th><th>opened</th>"
-        "<th>rule</th><th>side</th><th>close</th><th>to close</th>"
+        "<th>rule</th><th>side</th><th>last</th><th>to close</th>"
         "<th>time stop</th></tr></thead><tbody>",
         "".join(open_row(r, raw_by_id) for r in openn),
         "</tbody></table>",
         "<p class=\"muted\">Read like the <a href=\"state.html\">state page</a>: the dashed line is "
         "the close that would end the trade, which is the rule's own exit (a close above the prior "
         "10-day high for a short, below the prior 10-day low for a long), and the percentage is how "
-        "far today's close sits from it. Both come from the same daily bars the rules run on, so "
-        "nothing here needs the fill price. A thin line with no close is a position whose bars have "
-        "not fetched yet.</p>",
+        "far the last price sits from it: the daily close as baked into the page, or the live ticker "
+        "price once your browser has fetched it. The level comes from the same daily bars the rules "
+        "run on, so nothing here needs the fill price. A thin line with no number is a position whose "
+        "bars have not fetched yet.</p>",
+        LIVE_JS,
         "<h2>Cancelled before entry</h2>",
         "<p>The gate and the rules stop more trades than they place. Cancelled orders are part of the "
         "record, so they are listed rather than quietly dropped.</p>",
@@ -1183,6 +1187,52 @@ CSS_HASH = ""  # set in main() from the stylesheet contents, see the link tag be
 
 # The pages that exist before the notes, in reading order. A folio line that says "page 3" is the
 # cheapest period detail on the site, and it also tells a reader how much there is.
+LIVE_JS = """<p class="muted" id="livenote" hidden></p>
+<script>
+/* The page is static, and the rule levels and the record are meant to be: they come from daily bars.
+   The two numbers a reader follows during the day, the last price and the distance from it to the
+   rule's level, are recomputed here in the browser from Binance's public ticker (the same venue the
+   daily bars come from, no key, CORS open). No script, no network, or a blocked request all leave
+   the daily numbers that were baked into the page. */
+(function () {
+  var els = [].slice.call(document.querySelectorAll("[data-sym]"));
+  if (!els.length || !window.fetch) return;
+  var seen = {};
+  els.forEach(function (e) { seen[e.getAttribute("data-sym")] = 1; });
+  var url = "https://api.binance.com/api/v3/ticker/price?symbols="
+    + encodeURIComponent(JSON.stringify(Object.keys(seen)));
+  fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.length) return;
+    var px = {};
+    j.forEach(function (x) { px[x.symbol] = parseFloat(x.price); });
+    els.forEach(function (e) {
+      var p = px[e.getAttribute("data-sym")];
+      if (!p) return;
+      if (e.getAttribute("data-live") === "price") {
+        e.textContent = p >= 1
+          ? p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : p.toFixed(4);
+      } else {
+        var lvl = parseFloat(e.getAttribute("data-level"));
+        if (!lvl) return;
+        var g = (lvl / p - 1) * 100;
+        var t = (g >= 0 ? "+" : "") + g.toFixed(1) + "%";
+        e.textContent = e.getAttribute("data-paren") ? "(" + t + ")" : t;
+      }
+    });
+    var n = document.getElementById("livenote");
+    if (n) {
+      var d = new Date();
+      n.textContent = "Last price and the percentages were read live from the Binance ticker at "
+        + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)
+        + ", in your browser. The bars, the rule levels and the record are the daily ones.";
+      n.hidden = false;
+    }
+  }).catch(function () {});
+})();
+</script>"""
+
+
 STANDING = {"index.html": 1, "state.html": 2, "record.html": 3, "gates.html": 4,
             "about.html": 5, "work.html": 6}
 FIRST_NOTE = 7
