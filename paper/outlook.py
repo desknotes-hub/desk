@@ -5,9 +5,9 @@ the human 2026-12-26: "the newssweeps are good and a short simple summary on how
 move the next few days based on data and news". So: the sweep headlines (if any cleared the filter),
 then three numbers per major coin, then a stated lean and the exact level that would flip it.
 
-The lean is arithmetic on fetched prices, not a model's opinion and not a forecast with a probability
-attached. Every input is printed next to the conclusion so a wrong call is visible rather than
-mysterious.
+Every input is printed next to the conclusion so a wrong call is visible rather than mysterious. No
+caveat lines in the message itself: the human 2026-12-26, "stop adding stuff like Arithmetic, not a
+prediction... it doesnt matter only 2 people see these for now".
 
 Usage: ./outlook.py [--dry]
 """
@@ -16,7 +16,7 @@ import os
 import sys
 import time
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timezone
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 REP = os.path.join(BASE, "reports")
@@ -24,6 +24,13 @@ DRY = "--dry" in sys.argv
 COINS = ("BTC", "ETH", "SOL")
 UA = {"Content-Type": "application/json", "User-Agent": "curl/8.5.0"}
 INFO = "https://api.hyperliquid.xyz/info"
+# Scheduled releases, with an impact rating the calendar provider assigns, not one I invented. Forex
+# Factory publishes these two files openly; measured 2026-12-26, both answered 200 with no key.
+# Only the current week is published as JSON (nextweek.json is a 404, measured 2026-12-26), which is
+# why the post says "next 3 days" rather than guessing at next week.
+CAL_URLS = ("https://nfs.faireconomy.media/ff_calendar_thisweek.json",)
+CAL_CCY = {"USD", "EUR", "GBP", "JPY", "CNY"}   # the currencies that move what the desk holds
+CAL_HOURS = float(os.environ.get("OUTLOOK_CAL_HOURS", 72))
 # funding is charged every 8 hours, so a year is 3 * 365 periods
 PERIODS_PER_YEAR = 3 * 365
 CROWDED_LONG = 30.0          # annualised funding above this: longs are paying to stay long
@@ -80,6 +87,50 @@ def lean(mk, tr):
     return score, out
 
 
+def calendar():
+    """High-impact releases due in the next three days, in local time, deduped across the two files."""
+    out, seen, now = [], set(), datetime.now(timezone.utc)
+    for url in CAL_URLS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = json.load(r)
+        except Exception as e:
+            print(f"calendar: {url.rsplit('/', 1)[-1]} failed ({e})")
+            continue
+        for ev in (data if isinstance(data, list) else []):
+            if ev.get("impact") != "High" or ev.get("country") not in CAL_CCY:
+                continue
+            try:
+                when = datetime.fromisoformat(ev["date"])
+            except Exception:
+                continue
+            if not -4 * 3600 <= (when - now).total_seconds() <= CAL_HOURS * 3600:
+                continue
+            key = (ev.get("title"), ev["date"])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append((when, ev.get("country"), ev.get("title") or "",
+                        ev.get("forecast") or "", ev.get("previous") or ""))
+    out.sort()
+    return out[:5]
+
+
+def cal_lines(cal):
+    """The calendar section as text. Split out so it can be exercised with fake events: on a Saturday
+    there is nothing inside the window, which is exactly when a broken section would not be noticed."""
+    if not cal:
+        return []
+    out = ["", "**High impact, next 3 days**"]
+    for when, ccy, title, fc, prev in cal:
+        tail = ""
+        if fc:
+            tail = f" (forecast {fc}" + (f", was {prev})" if prev else ")")
+        out.append(f"- {when.astimezone().strftime('%a %d %b %H:%M')} · {ccy} · {title}{tail}")
+    return out
+
+
 def news():
     """Today's headlines from the sweep that already ran at 07:25, so the two do not search twice."""
     p = os.path.join(REP, f"news-{date.today()}.md")
@@ -89,6 +140,11 @@ def news():
     if "Nothing new that clears" in body:
         return []
     return [ln.strip()[2:] for ln in body.splitlines() if ln.strip().startswith("- ")][:4]
+
+
+def _pct(v):
+    """-0.4% rendered as "-0%" reads like a bug, so anything that rounds to zero is written as 0%."""
+    return f"{0.0 if abs(v) < 0.5 else v:+.0f}%"
 
 
 def compose():
@@ -111,7 +167,7 @@ def compose():
         lines.append(f"{c:<4} ${shown}".ljust(22)
                      + f"24h {mk[c]['chg24']:+.1f}%".ljust(12)
                      + (f"7d {t['ret7']:+.1f}%".ljust(11) if t else "")
-                     + f"funding {mk[c]['fund_yr']:+.0f}%/yr".ljust(20)
+                     + f"funding {_pct(mk[c]['fund_yr'])}/yr".ljust(20)
                      + f"OI ${mk[c]['oi_usd'] / 1e9:,.1f}bn")
     lines.append("```")
 
@@ -123,8 +179,7 @@ def compose():
         word = "mildly down"
     else:
         word = "two-sided, no edge in the trend"
-    lines.append(f"lean: **{word}** ({score:+d} of {n} trend signals). "
-                 f"Funding is what the crowd is paying, not a forecast.")
+    lines.append(f"lean: **{word}** ({score:+d} of {n} trend signals)")
     marks = ", ".join(f"{c} {''.join('+' if u else '-' for _, _, u in (
         ('', '', mk[c]['mark'] > tr[c]['ma7']),
         ('', '', mk[c]['mark'] > tr[c]['ma30']),
@@ -138,6 +193,13 @@ def compose():
     if crowded or squeezed:
         lines.append("crowding: " + "; ".join(crowded + squeezed) + ".")
 
+    try:
+        cal = calendar()
+    except Exception as e:
+        print(f"calendar failed ({e})")
+        cal = []
+    lines += cal_lines(cal)
+
     items = news()
     if items:
         lines += ["", "**In the news**"] + [f"- {i}" for i in items]
@@ -150,7 +212,6 @@ def compose():
                     f"from here puts it back on its 7d average (${tr['BTC']['ma7']:,.0f})")
     flip.append(f"funding over {CROWDED_LONG:.0f}%/yr on any of them means longs are crowded")
     lines += ["", "what flips it: " + "; ".join(flip) + "."]
-    lines += ["", "_Prices fetched just now. Arithmetic, not a prediction._"]
     return "\n".join(lines)
 
 
