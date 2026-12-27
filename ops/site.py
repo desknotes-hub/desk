@@ -1195,10 +1195,11 @@ LIVE_JS = """<p class="muted" id="livenote" hidden></p>
    daily bars come from, no key, CORS open). No script, no network, or a blocked request all leave
    the daily numbers that were baked into the page. */
 (function () {
-  var els = [].slice.call(document.querySelectorAll("[data-sym]"));
+  var els = [].slice.call(document.querySelectorAll("[data-live]"));
+  var tags = [].slice.call(document.querySelectorAll("[data-tag]"));
   if (!els.length || !window.fetch) return;
   var seen = {};
-  els.forEach(function (e) { seen[e.getAttribute("data-sym")] = 1; });
+  els.concat(tags).forEach(function (e) { seen[e.getAttribute("data-sym")] = 1; });
   var url = "https://api.binance.com/api/v3/ticker/price?symbols="
     + encodeURIComponent(JSON.stringify(Object.keys(seen)));
   fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1220,6 +1221,15 @@ LIVE_JS = """<p class="muted" id="livenote" hidden></p>
         var t = (g >= 0 ? "+" : "") + g.toFixed(1) + "%";
         e.textContent = e.getAttribute("data-paren") ? "(" + t + ")" : t;
       }
+    });
+    /* A row the daily close left "waiting" whose tick is now over the level: the tag says "over now"
+       so the setup is visible while it forms, and it goes back to waiting if price falls back. The
+       trade is still not open: only a daily close above the level fires the rule. */
+    tags.forEach(function (e) {
+      var p = px[e.getAttribute("data-sym")];
+      var lvl = parseFloat(e.getAttribute("data-level"));
+      if (!p || !lvl || e.getAttribute("data-daily") !== "waiting") return;
+      if (p > lvl) { e.textContent = "over now"; e.className = "tag up"; }
     });
     var n = document.getElementById("livenote");
     if (n) {
