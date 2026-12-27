@@ -35,6 +35,65 @@ SITE_URL = "https://desknotes-hub.github.io/desk"
 # the cards now say "min read" so the number cannot be mistaken for a timestamp.
 READ_WPM = 220
 LEDGER = "/srv/library/10-topics/dk-algo-trading/paper/trades.csv"
+DAILY = "/srv/library/10-topics/dk-algo-trading/data/daily"
+
+
+def bars(path):
+    """Daily bars as (ts, open, high, low, close), from the cached Yahoo payloads.
+
+    Shared with state_page.py: the state page and the record page have to read the same bars or the
+    two pages disagree about where price is. The cache is not flat OHLCV rows, it is one chart result
+    with a timestamp list and parallel open/high/low/close arrays, nulls where the venue did not
+    trade.
+    """
+    with open(path) as fh:
+        raw = json.load(fh)
+    if isinstance(raw, list):
+        rows = [(int(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4])) for r in raw]
+        return sorted(rows, key=lambda r: r[0])
+    res = ((raw.get("chart") or {}).get("result") or [])
+    if not res:
+        return []
+    r = res[0]
+    ts = r.get("timestamp") or []
+    q = ((r.get("indicators") or {}).get("quote") or [{}])[0]
+    out = []
+    for i, t in enumerate(ts):
+        vals = [q.get(k, [None] * len(ts))[i] for k in ("open", "high", "low", "close")]
+        if any(v is None for v in vals):
+            continue
+        out.append((int(t), float(vals[0]), float(vals[1]), float(vals[2]), float(vals[3])))
+    return out
+
+
+def sparkline(rows, trigger, up, width=132, height=34, span=60):
+    """A 60-bar price line with the exit line as a dashed rule, same drawing as the state page."""
+    tail = rows[-span:]
+    if len(tail) < 5:
+        return ""
+    closes = [r[4] for r in tail]
+    lo = min(closes + [trigger])
+    hi = max(closes + [trigger])
+    rng = (hi - lo) or 1.0
+    pad = 3
+
+    def y(v):
+        return pad + (height - 2 * pad) * (1 - (v - lo) / rng)
+
+    def x(i):
+        return pad + (width - 2 * pad) * (i / (len(closes) - 1))
+
+    pts = " ".join(f"{x(i):.1f},{y(c):.1f}" for i, c in enumerate(closes))
+    trend_up = closes[-1] >= closes[max(0, len(closes) - 20)]
+    color = "var(--ledger)" if trend_up else "var(--signal)"
+    return (f'<svg class="spark" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+            f'role="img" aria-label="last {len(closes)} closes against the rule level">'
+            f'<line x1="{pad}" x2="{width - pad}" y1="{y(trigger):.1f}" y2="{y(trigger):.1f}" '
+            f'stroke="var(--signal)" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>'
+            f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="1.6" '
+            f'stroke-linejoin="round" stroke-linecap="round"/>'
+            f'<circle cx="{x(len(closes) - 1):.1f}" cy="{y(closes[-1]):.1f}" r="2.2" fill="{color}"/>'
+            f'</svg>')
 CURATED = [
     ("10-topics/dk-algo-trading/notes/2026-12-12-the-edge-that-wasnt.md",
      "The edge was real, and then it wasn't",
@@ -855,12 +914,58 @@ def long_record():
         '<a href="notes/2026-12-17-the-edge-is-eight-trades.html">the edge is eight trades</a>.</p>')
 
 
+def open_row(r, raw_by_id):
+    """One open trade, drawn like a row of the state page's rules table.
+
+    The exit line and the distance to it are derived from the public daily bars, not from the ledger:
+    the ledger's stop column is a plain 10% from the fill, so printing that would publish the fill.
+    The rule's exit condition does not need it.
+    """
+    raw = raw_by_id.get(r.get("id")) or {}
+    sym = (raw.get("instrument") or "").strip()
+    side = (r.get("side") or "").strip()
+    spark = close_s = toclose = clock = ""
+    try:
+        st_rows = bars(os.path.join(DAILY, f"{sym}_max.json"))
+    except Exception:
+        st_rows = []
+    if len(st_rows) >= 21:
+        close = st_rows[-1][4]
+        level = (max(x[2] for x in st_rows[-11:-1]) if side == "short"
+                 else min(x[3] for x in st_rows[-11:-1]))
+        gap = (level / close - 1) * 100 if close else 0.0
+        # sub-dollar instruments: 0.14 for a 0.1385 close would put the exit line and the close on the
+        # same number and make the percentage look like a rounding error
+        def px(v):
+            return f"{v:,.2f}" if v >= 1 else f"{v:.4f}"
+
+        spark = sparkline(st_rows, level, side != "short")
+        close_s = px(close)
+        toclose = f"{px(level)} <span class=\"muted\">({gap:+.1f}%)</span>"
+    try:
+        held = (date.today() - date.fromisoformat((r.get("opened") or "")[:10])).days
+        cap = int(float(raw.get("time_stop_days") or 0))
+        clock = f"{held}d of {cap}d" if cap else f"{held}d"
+    except Exception:
+        pass
+    return (f"<tr><td data-label=\"instrument\"><strong>{html.escape(sym)}</strong></td>"
+            f"<td data-label=\"60 days\">{spark}</td>"
+            f"<td class=\"d\" data-label=\"opened\">{html.escape(r.get('opened',''))}</td>"
+            f"<td data-label=\"rule\">{html.escape(r.get('strategy',''))}</td>"
+            f"<td data-label=\"side\">{html.escape(side)}</td>"
+            f"<td data-label=\"close\">{close_s}</td>"
+            f"<td data-label=\"to close\">{toclose}</td>"
+            f"<td data-label=\"time stop\">{clock}</td></tr>")
+
+
 def record_page():
     """The ledger, in risk units, generated from the same redaction the published CSV uses.
 
     This is the page the whole site argues for: not a claim that the desk is good, but the actual
     sequence of trades behind every other claim, losers and cancelled orders included. It carries no
-    prices, no sizes and no balances, because those are the private book, not the record.
+    fill prices, sizes or balances, because those are the private book, not the record. Open
+    positions carry a close and an exit line because those are the rule's own public inputs, not
+    anything the desk did.
     """
     rows = list(csv.DictReader(open(LEDGER)))
     cols, red = redact_rows(rows)
@@ -868,6 +973,9 @@ def record_page():
     openn = [r for r in red if r.get("status") == "open"]
     cancelled = [r for r in red if r.get("status") == "cancelled"]
     recent = [r for r in rows if r.get("strategy") in ("breakout-long", "rel-weak-short")]
+    # the open rows are redacted like the rest; the instrument and the time stop come from the raw row
+    # by id so that the redaction (prices, quantities, kroner) stays exactly as it is
+    raw_by_id = {r.get("id"): r for r in rows}
 
     def f(v):
         try:
@@ -895,8 +1003,11 @@ def record_page():
         f"<p class=\"meta\">Built {asof} from the live ledger.{lastnote} {len(rows)} trades logged, "
         f"{len(closed)} closed, {len(openn)} open, {len(cancelled)} cancelled.</p></header>",
         "<p>Every trade the desk has taken, in risk units, including the cancelled orders and the ones "
-        "that lost. There are no prices, no position sizes and no balances on this page, by design: "
-        "what is worth publishing is the shape of the record, not the book.</p>",
+        "that lost. There are no position sizes, no fill prices and no balances on this page, by "
+        "design: what is worth publishing is the shape of the record, not the book. The one price on "
+        "the page is the current close of an instrument the desk still holds, and it is the same "
+        "close, from the same bars, that the <a href=\"state.html\">state page</a> already prints "
+        "for that instrument.</p>",
         "<h2>What the record adds up to</h2>",
         "<table><thead><tr><th>closed trades</th><th>win rate</th><th>average</th><th>total</th></tr></thead><tbody>",
         f"<tr><td data-label=\"closed trades\">{len(closed)}</td>"
@@ -911,12 +1022,19 @@ def record_page():
         "".join(row(r, "opened") for r in sorted(closed, key=lambda r: r.get("opened") or "")),
         "</tbody></table>",
         "<h2>Open</h2>",
-        "<table><thead><tr><th>opened</th><th>rule</th><th>side</th><th>state</th></tr></thead><tbody>",
-        "".join(f"<tr><td data-label=\"opened\">{html.escape(r.get('opened',''))}</td>"
-                f"<td data-label=\"rule\">{html.escape(r.get('strategy',''))}</td>"
-                f"<td data-label=\"side\">{html.escape(r.get('side',''))}</td>"
-                f"<td data-label=\"state\">open</td></tr>" for r in openn),
+        # instrument first, then the 60-day line: the same order as the state page's sheet, and the
+        # order the phone layout expects (it gives column 2 the full width and column 3 the plot)
+        "<table class=\"state\"><thead><tr><th>instrument</th><th>60 days</th><th>opened</th>"
+        "<th>rule</th><th>side</th><th>close</th><th>to close</th>"
+        "<th>time stop</th></tr></thead><tbody>",
+        "".join(open_row(r, raw_by_id) for r in openn),
         "</tbody></table>",
+        "<p class=\"muted\">Read like the <a href=\"state.html\">state page</a>: the dashed line is "
+        "the close that would end the trade, which is the rule's own exit (a close above the prior "
+        "10-day high for a short, below the prior 10-day low for a long), and the percentage is how "
+        "far today's close sits from it. Both come from the same daily bars the rules run on, so "
+        "nothing here needs the fill price. A thin line with no close is a position whose bars have "
+        "not fetched yet.</p>",
         "<h2>Cancelled before entry</h2>",
         "<p>The gate and the rules stop more trades than they place. Cancelled orders are part of the "
         "record, so they are listed rather than quietly dropped.</p>",
@@ -929,7 +1047,9 @@ def record_page():
         "risked and -1.00R means it lost the full amount risked. Size is set per trade as a percentage "
         "of equity, so R is the only comparable unit across coins, venues and account sizes.</p>",
         "<h2>What is not on this page</h2>",
-        "<p>Prices, quantities, venue accounts and balances. The desk trades small, and none of that is "
+        "<p>Fill prices, quantities, where the stop sits, venue accounts and balances. The open "
+        "positions show the rule's exit line and the current close because both are public daily "
+        "bars; the price the desk actually got is not. The desk trades small, and none of it is "
         "needed to judge whether the method holds up. If the record is unflattering, it stays up: that "
         "is the point of publishing it at all.</p>",
     ]
