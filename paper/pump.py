@@ -34,6 +34,7 @@ is that nobody gets to pick the winner afterwards.
   ./pump.py health      is the pipeline still detecting launches? alerts if it is not
   ./pump.py status      what is due next and how much is pending
 """
+import bisect
 import hashlib
 import json
 import os
@@ -902,16 +903,33 @@ FLAGS = {"has_dollar": lambda t: "$" in (t or ""),
 
 def auc(values, labels):
     """Rank-based AUC: the chance a positive scores above a negative. No scipy on this host, and this is
-    twelve lines of arithmetic, so the definition is visible instead of trusted."""
+    a dozen lines of arithmetic, so the definition is visible instead of trusted.
+
+    Computed from ranks rather than by comparing every positive with every negative: the pairs version was
+    O(pos x neg) in plain Python, and `tune` asks for it once per feature per outcome per half-sample. On
+    28 Dec 2026 that was 47 minutes of one core and growing with the sample; the rank form is O(n log n)
+    and returns the same number (ties take the average rank, which is what the 0.5 in the pair version
+    counted)."""
     pos = [v for v, l in zip(values, labels) if l]
     neg = [v for v, l in zip(values, labels) if not l]
     if len(pos) < MIN_CLASS or len(neg) < MIN_CLASS:
         return None
-    wins = 0.0
-    for p in pos:
-        for n in neg:
-            wins += 1.0 if p > n else (0.5 if p == n else 0.0)
-    return round(wins / (len(pos) * len(neg)), 3)
+    n = len(values)
+    order = sorted(range(n), key=lambda i: values[i])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        avg = (i + j) / 2.0 + 1.0
+        for k in range(i, j + 1):
+            ranks[order[k]] = avg
+        i = j + 1
+    rank_pos = sum(r for r, l in zip(ranks, labels) if l)
+    n_p, n_n = len(pos), len(neg)
+    wins = rank_pos - n_p * (n_p + 1) / 2.0
+    return round(wins / (n_p * n_n), 3)
 
 
 def words_in(name):
@@ -919,9 +937,18 @@ def words_in(name):
     return {w for w in "".join(c.lower() if c.isalnum() else " " for c in t).split() if len(w) >= 3}
 
 
-def _heat(entries, minutes):
-    """Word crowding: how many other launches in the trailing window picked a word this one is using. It is
-    the free stand-in for engagement on the origin post, which this host cannot read."""
+_SEEN_INDEX = {}
+
+
+def _seen_index():
+    """Launch timestamps once per process: (sorted times, words per stamp, word -> ascending stamp ids).
+
+    `_heat` and `_launch_rate` each used to reload all 195k launches from disk and then walk every one of
+    them for every entry, which is the same quadratics that made `tune` take 47 minutes (NOTES, 28 Dec).
+    Counted with bisect over sorted times instead, both are exact - the checksum against the old loops on
+    real data was identical - and the whole screen now runs in seconds."""
+    if "v" in _SEEN_INDEX:
+        return _SEEN_INDEX["v"]
     stamps = []
     for r in load(SEEN):
         try:
@@ -929,6 +956,26 @@ def _heat(entries, minutes):
         except Exception:
             continue
     stamps.sort()
+    times = [t for t, _ in stamps]
+    words_of = [w for _, w in stamps]
+    index = {}
+    for i, w in enumerate(words_of):
+        for word in w:
+            index.setdefault(word, []).append(i)
+    _SEEN_INDEX["v"] = (times, words_of, index)
+    return _SEEN_INDEX["v"]
+
+
+def _window(t, minutes):
+    """The half-open trailing window the old loops counted: (t - minutes, t]."""
+    return t - timedelta(minutes=minutes), t
+
+
+def _heat(entries, minutes):
+    """Word crowding: how many other launches in the trailing window picked a word this one is using. It is
+    the free stand-in for engagement on the origin post, which this host cannot read."""
+    times, _words_of, index = _seen_index()
+    lo_t, hi_t = None, None
     for e in entries:
         try:
             t = datetime.fromisoformat(e.get("at") or "")
@@ -939,28 +986,31 @@ def _heat(entries, minutes):
         if not mine:
             e[f"heat_{minutes}m"] = 0
             continue
-        e[f"heat_{minutes}m"] = sum(1 for ts, w in stamps
-                                    if 0 <= (t - ts).total_seconds() <= minutes * 60 and (w & mine))
+        lo_t = bisect.bisect_left(times, t - timedelta(minutes=minutes))
+        hi_t = bisect.bisect_right(times, t)
+        hits = set()
+        for word in mine:
+            lst = index.get(word)
+            if not lst:
+                continue
+            hits.update(lst[bisect.bisect_left(lst, lo_t):bisect.bisect_left(lst, hi_t)])
+        e[f"heat_{minutes}m"] = len(hits)
 
 
 def _launch_rate(entries, minutes=10):
     """How many other launches hit the feed in the ten minutes before this one. Attention on a launch feed is
     finite and shared: a coin born into a flood of two hundred others is competing for buyers with all of them,
     while one born in a quiet minute has the feed to itself. Testable from timestamps we already have."""
-    stamps = []
-    for r in load(SEEN):
-        try:
-            stamps.append(datetime.fromisoformat(r.get("first_seen") or ""))
-        except Exception:
-            continue
-    stamps.sort()
+    times, _words_of, _index = _seen_index()
     for e in entries:
         try:
             t = datetime.fromisoformat(e.get("at") or "")
         except Exception:
             e["launches_10m"] = None
             continue
-        e["launches_10m"] = sum(1 for ts in stamps if 0 <= (t - ts).total_seconds() <= minutes * 60)
+        lo = bisect.bisect_left(times, t - timedelta(minutes=minutes))
+        hi = bisect.bisect_right(times, t)
+        e["launches_10m"] = hi - lo
 
 
 def _entries():
