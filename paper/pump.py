@@ -879,6 +879,38 @@ PRUNE_AFTER_MIN = 60           # how far a launch that no rule would buy is stil
 ENTRY_GATE = {"entry_min_age": 0, "fdv_min": 300, "fdv_max": 20_000, "buyers_5m_min": 1,
               "ratio_min": 1.0, "volume_5m_min": 20}
 
+# Every scheduled step carries its own budget, so a slow night ends in a stated partial answer instead of a
+# kill. NOTES §1 and §2: `tune` once ran for 47 minutes holding /tmp/pump-observe.lock, and the first fix was
+# an external timeout in cron, which stops the damage but throws the work away mid-run — the log then says
+# nothing at all, which is indistinguishable from a step that never started. The budgets below sit inside
+# the cron timeouts (observe 300, report 180, tune 240, themes 120, sleeve 180) with room to write the file.
+# The environment overrides exist so the partial path can be exercised on purpose (a two-second budget) rather
+# than discovered on a night when it matters.
+TUNE_BUDGET_S = int(os.environ.get("QW_TUNE_BUDGET_S") or 200)
+SLEEVE_BUDGET_S = int(os.environ.get("QW_SLEEVE_BUDGET_S") or 150)
+
+
+class Budget:
+    """A step's own clock: `left()` seconds remaining, `stop()` when there are none, `say()` to the log."""
+
+    def __init__(self, seconds, what):
+        self.what = what
+        self.budget = float(seconds)
+        self.t0 = time.monotonic()
+
+    def spent(self):
+        return time.monotonic() - self.t0
+
+    def left(self):
+        return self.budget - self.spent()
+
+    def stop(self):
+        # a couple of seconds of headroom, so the partial file is written before cron's knife
+        return self.left() <= 2.0
+
+    def say(self, msg):
+        print(f"{self.what}: {msg} ({self.spent():.0f}s)", flush=True)
+
 THEMES = {
     "animal": r"\b(cat|kitty|dog|doge|shib|inu|frog|pepe|monkey|ape|bear|bull|pig|duck|goat|fish|bird|"
               r"hamster|rat|sloth|panda|koala|wolf|fox|horse|cow|sheep|snail|worm|bee|ant|moose|seal|"
@@ -1163,7 +1195,17 @@ def tune():
     out["giga_at"] = GIGA_AT
     out["giga"] = {"positive": sum(1 for r in entries if (r.get("mfe") or 0) >= GIGA_AT),
                    "features": {}, "stable": []}
+    budget = Budget(TUNE_BUDGET_S, "tune")
+    budget.say(f"screening {len(entries)} entries over {len(FEATURES)} features")
+    out["budget_s"] = TUNE_BUDGET_S
+    out["partial"] = None
     for name in FEATURES:
+        if budget.stop():
+            out["partial"] = {"features_scored": len(out["features"]), "of": len(FEATURES),
+                              "stopped_at": name, "spent_s": round(budget.spent(), 1)}
+            budget.say(f"budget spent with {len(out['features'])} of {len(FEATURES)} features scored; "
+                       f"writing a partial screen and saying so")
+            break
         row = _feature_row(name, entries)
         if row:
             out["features"][name] = row
@@ -1177,6 +1219,7 @@ def tune():
             out["giga"]["features"][name] = g
             if g["stable"]:
                 out["giga"]["stable"].append(name)
+        budget.say(f"{name} scored{' (stable)' if out['features'].get(name, {}).get('stable') else ''}")
     if out["giga"]["stable"]:
         print(f"tune: giga >= {GIGA_AT:+.0%} has stable features {', '.join(out['giga']['stable'])} "
               f"(n {out['giga']['positive']})")
@@ -1210,6 +1253,11 @@ def tune():
               f"ran {str(row['auc_ran']):>5}  halves {row['auc_died_h1']}/{row['auc_died_h2']}  stable {flag}")
     print(f"  candidates: {[c['feature'] + '/' + c['outcome'] for c in out['candidates']] or 'none'}")
     print(f"  tail: {out['tail']}")
+    if out.get("partial"):
+        print(f"  PARTIAL: {out['partial']['features_scored']} of {out['partial']['of']} features scored "
+              f"in {out['partial']['spent_s']}s of a {TUNE_BUDGET_S}s budget; this screen is not comparable "
+              f"with a full one")
+    budget.say("done")
     return out
 
 
@@ -1264,8 +1312,19 @@ def sleeve():
     saved = COST_PER_SIDE
     globals()["COST_PER_SIDE"] = SLEEVE["cost_per_side"]
     tickets, fwd = [], []
+    entries = _entries()
+    budget = Budget(SLEEVE_BUDGET_S, "sleeve")
+    budget.say(f"replaying {len(entries)} launches")
+    replayed = 0
     try:
-        for e in _entries():
+        for e in entries:
+            if budget.stop():
+                budget.say(f"budget spent after {replayed} of {len(entries)} launches; the numbers below "
+                           f"describe part of the set")
+                break
+            replayed += 1
+            if replayed % 5000 == 0:
+                budget.say(f"{replayed} of {len(entries)} launches replayed, {len(tickets)} tickets")
             t = replay(rule, e["series"])
             if not t:
                 continue
@@ -1278,11 +1337,15 @@ def sleeve():
         globals()["COST_PER_SIDE"] = saved
     tickets.sort(key=lambda r: r["at"] or "")
     out = {"generated": now_utc().isoformat(timespec="seconds"), "rule": dict(SLEEVE),
-           "n_tickets": len(tickets)}
+           "n_tickets": len(tickets), "replayed": replayed, "of_launches": len(entries),
+           "budget_s": SLEEVE_BUDGET_S,
+           "partial": replayed < len(entries)}
     if not tickets:
-        out["verdict"] = "no tickets yet"
+        out["verdict"] = ("no tickets yet" if not out["partial"] else
+                          f"incomplete: {replayed} of {len(entries)} launches replayed inside the "
+                          f"{SLEEVE_BUDGET_S}s budget, so not even one ticket was reached")
         json.dump(out, open(os.path.join(BASE, "reports", "pump-sleeve.json"), "w"), indent=1)
-        print("sleeve: no tickets yet")
+        print(f"sleeve: {out['verdict']}")
         return out
     nets = [r["net"] for r in tickets]
     pnl = [r["pnl_pct"] for r in tickets]
@@ -1301,8 +1364,12 @@ def sleeve():
                 "reasons": {k: sum(1 for r in tickets if r["why"] == k)
                             for k in ("time", "stop", "vanished", "take_profit", "open")}})
     out["review_tickets"] = SLEEVE["review_tickets"]
-    if out["killed"]:
-        out["verdict"] = f"killed: drawdown {dd}% past the {SLEEVE['kill_drawdown_pct']}% switch"
+    if out["partial"]:
+        # a subset of launches is not the sleeve: the drawdown of part of a run is not a drawdown
+        out["verdict"] = (f"incomplete: {replayed} of {len(entries)} launches replayed inside the "
+                          f"{SLEEVE_BUDGET_S}s budget, so these figures are part of the set, not a verdict")
+    elif out["killed"]:
+        out["verdict"] = f"killed: drawdown {dd:.4f}% past the {SLEEVE['kill_drawdown_pct']}% switch"
     elif len(tickets) < SLEEVE["review_tickets"]:
         out["verdict"] = "too few tickets to judge"
     elif out["mean_net_per_ticket"] > 0:
