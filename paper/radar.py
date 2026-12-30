@@ -101,6 +101,21 @@ def bounty_money(text):
     return ""
 
 
+# The bounty label is also used for two things that are not offers of work: people asking the repo to
+# pay *them* (README translation "proposals" naming an amount), and vendors advertising their own paid
+# API in the body ("$0.01 per check via x402"). Both mention a dollar figure and both were announced
+# as bounties on 28 and 29 December 2026. A bounty is money offered for the work, not money mentioned.
+NOT_AN_OFFER = ("proposal:", "[bounty proposal]", "bounty proposal", "please confirm", "confirm in writing",
+                "assignment to me", "paid after the pr merges", "i will not start work",
+                "disclosure:", "i'm with ", "we're with ", "pricing, stated plainly", "our pricing",
+                "free scan", "pip install", "mcp server", "per check", "via x402", "pay $")
+
+
+def not_an_offer(text):
+    low = (text or "").lower()
+    return any(sign in low for sign in NOT_AN_OFFER)
+
+
 def money(text):
     m = re.search(r"(?:US)?\$\s?([0-9][0-9,]*(?:\.[0-9]+)?)\s?([kK])?", text)
     if not m:
@@ -108,13 +123,14 @@ def money(text):
     return f"${m.group(1)}{m.group(2) or ''}"
 
 
-def github(seen):
+def github(seen, funnel=None):
     out = []
     try:
         items = get(GITHUB_Q).get("items", [])
     except Exception as e:
         print(f"github: fetch failed ({e})")
         return out
+    stages = {"not an offer": 0, "small repo": 0, "low score": 0}
     for it in items:
         key = f"gh:{it['id']}"
         if key in seen:
@@ -123,6 +139,9 @@ def github(seen):
         low = text.lower()
         if "linked question" in low or "bounty-watch" in low:
             continue                      # the bounty label is heavily used by content farms
+        if not_an_offer(low):
+            stages["not an offer"] += 1
+            continue
         repo = it["repository_url"].split("/repos/")[-1]
         if any(h in (low + " " + repo.lower()) for h in HARD_SKIP):
             continue                      # work we cannot do, however well it pays
@@ -132,12 +151,16 @@ def github(seen):
         except Exception:
             stars = 0
         if stars < MIN_STARS:
+            stages["small repo"] += 1
             continue
         if not pay and s < MIN_SCORE:
+            stages["low score"] += 1
             continue
         out.append({"key": key, "score": s, "stars": stars, "money": pay,
                     "title": it.get("title", "")[:120], "repo": repo,
                     "url": it.get("html_url", ""), "src": "github"})
+    if funnel is not None:
+        funnel["github stages"] = {k: v for k, v in stages.items() if v}
     return out
 
 
@@ -158,6 +181,8 @@ def watchlist(seen):
                 continue
             text = (it.get("title", "") + " " + (it.get("body") or ""))[:1200]
             low = text.lower()
+            if not_an_offer(low):
+                continue
             paid = bool(bounty_money(text)) or "bounty" in low
             wanted = "help wanted" in low or any(l.get("name", "").lower() in
                                                  ("help wanted", "good first issue") for l in it.get("labels", []))
@@ -317,7 +342,7 @@ def main():
         except Exception:
             seen = {}
     funnel = {}
-    found = jobbi(seen, funnel) + github(seen) + watchlist(seen)
+    found = jobbi(seen, funnel) + github(seen, funnel) + watchlist(seen)
                            # lead source until we filter for intent, which costs tokens. Left out.
     found = [f for f in found if f["money"] != "$0"]   # an explicitly unpaid bounty is not work
     found.sort(key=lambda x: (bool(x["money"]), x["score"], x["stars"]), reverse=True)
